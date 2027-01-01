@@ -46,7 +46,7 @@ export const PacksAndPricingView: React.FC<PricingViewProps & { showPacksOnly?: 
   lang,
   onNavigate,
 }) => (
-  <div className="bg-[#FCFAF6] min-h-[calc(100vh-4rem)] py-12">
+  <div className="band-lavender min-h-[calc(100vh-4rem)] py-12">
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
       <div className="max-w-3xl space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2]">Printable Learning Packs</p>
@@ -104,7 +104,7 @@ export const PackDetailView: React.FC<{
   const externalUrl = getCheckoutUrl(pack.id);
 
   return (
-    <div className="bg-[#FCFAF6] py-12">
+    <div className="band-berry-peach min-h-[calc(100vh-4rem)] py-12">
       <div className="max-w-[1040px] mx-auto px-4 sm:px-6 space-y-8">
         <a
           href={buildPath(lang, 'packs')}

@@ -25,7 +25,7 @@ import { WORKSHEET_THEMES } from '../lib/worksheetEngines';
 import { WorksheetPreview } from './WorksheetPreview';
 
 export const LearningCentreView: React.FC<{ lang: Lang; onNavigate: (path: string) => void }> = ({ lang, onNavigate }) => (
-  <div className="bg-[#FCFAF6] py-12">
+  <div className="band-sky-sun min-h-[calc(100vh-4rem)] py-12">
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
       <div className="max-w-3xl space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#2F7DA5]">Learning Centre</p>
@@ -72,7 +72,7 @@ export const ThemesGalleryView: React.FC<{
   onSelectTheme: (themeId: string) => void;
   onNavigate: (path: string) => void;
 }> = ({ lang, onSelectTheme, onNavigate }) => (
-  <div className="bg-[#FCFAF6] py-12">
+  <div className="band-berry-peach min-h-[calc(100vh-4rem)] py-12">
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
       <div className="max-w-3xl space-y-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#B85374]">Themes Gallery</p>
@@ -148,7 +148,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ lang, query, fixedAge,
     : '120 Free Printable Worksheets';
 
   return (
-    <div className="bg-[#FCFAF6] min-h-[calc(100vh-4rem)] py-10">
+    <div className="band-lavender min-h-[calc(100vh-4rem)] py-10">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         <div className="mb-8 max-w-3xl space-y-2">
           <div className="text-xs font-semibold text-[#2C7F65] tabular-nums">
@@ -444,7 +444,7 @@ export const SheetDetailView: React.FC<SheetDetailProps> = ({
 };
 
 export const GuidesIndexView: React.FC<{ lang: Lang; onNavigate: (path: string) => void }> = ({ lang, onNavigate }) => (
-  <div className="bg-[#FCFAF6] py-12">
+  <div className="band-sunny min-h-[calc(100vh-4rem)] py-12">
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
       <div className="max-w-3xl space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#2C7F65]">Educational Blog</p>

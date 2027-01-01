@@ -26,8 +26,11 @@ interface UserState {
   downloads: Array<{ id: string; title: string; createdAt: string }>;
 }
 
+export type ColorPalette = 'rainbow' | 'blue' | 'pink';
+
 const LOCAL_NAME_KEY = 'bloomkids_local_child_name';
 const LOCAL_DYSLEXIA_KEY = 'bloomkids_dyslexia_mode';
+const LOCAL_PALETTE_KEY = 'bloomkids_color_palette';
 
 export default function App() {
   const [pathname, setPathname] = useState(() => {
@@ -59,6 +62,15 @@ export default function App() {
     } catch {
       return false;
     }
+  });
+  const [palette, setPalette] = useState<ColorPalette>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_PALETTE_KEY);
+      if (saved === 'blue' || saved === 'pink' || saved === 'rainbow') return saved;
+    } catch {
+      // ignore
+    }
+    return 'rainbow';
   });
   const [selectedTheme, setSelectedTheme] = useState<string>('flowers');
   const [authToken, setAuthToken] = useState<string | null>(null);
@@ -121,6 +133,15 @@ export default function App() {
       }
       return next;
     });
+  }, []);
+
+  const handlePaletteChange = useCallback((next: ColorPalette) => {
+    setPalette(next);
+    try {
+      localStorage.setItem(LOCAL_PALETTE_KEY, next);
+    } catch {
+      // ignore
+    }
   }, []);
 
   const trackEvent = useCallback((type: 'generate' | 'download' | 'email_signup' | 'checkout_attempt', sheetId?: string) => {
@@ -241,6 +262,8 @@ export default function App() {
         <HomeView
           lang="en"
           childName={childName}
+          palette={palette}
+          onPaletteChange={handlePaletteChange}
           onNameChange={handleNameChange}
           onNavigate={navigate}
           onTrackEvent={trackEvent}
@@ -256,6 +279,8 @@ export default function App() {
           mode={route.key as GeneratorMode}
           initialName={childName}
           initialTheme={queryTheme}
+          palette={palette}
+          onPaletteChange={handlePaletteChange}
           onNameChange={handleNameChange}
           onNavigate={navigate}
           onTrackEvent={trackEvent}
@@ -377,6 +402,8 @@ export default function App() {
       routeKey={route.key}
       dyslexiaMode={dyslexiaMode}
       onToggleDyslexia={handleToggleDyslexia}
+      palette={palette}
+      onPaletteChange={handlePaletteChange}
       onNavigate={navigate}
       userEmail={user?.email}
     >

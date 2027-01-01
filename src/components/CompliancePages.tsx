@@ -105,6 +105,7 @@ export const CompliancePages: React.FC<{
 
   if (page === 'contact') {
     return (
+      <div className="band-sky-sun min-h-[calc(100vh-4rem)]">
       <div className="max-w-[700px] mx-auto px-4 sm:px-6 py-14 space-y-6">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2]">Contact</p>
@@ -148,6 +149,7 @@ export const CompliancePages: React.FC<{
             </button>
           </form>
         )}
+      </div>
       </div>
     );
   }
@@ -327,20 +329,26 @@ export const CompliancePages: React.FC<{
 
   const doc = docs[page];
   return (
+    <div className="band-lavender min-h-[calc(100vh-4rem)]">
     <div className="max-w-[820px] mx-auto px-4 sm:px-6 py-14 space-y-8">
-      <div className="space-y-2 pb-6 border-b border-[#E6E0D6]">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2]">{doc.eyebrow}</p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937]">{doc.title}</h1>
-        {doc.updated && <p className="text-xs text-[#526071]">Last updated: {doc.updated}</p>}
+      <div className="space-y-2 pb-6 border-b-2 border-white/80">
+        <p className="text-xs font-bold text-[#0284C7]">{doc.eyebrow}</p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1E293B]">{doc.title}</h1>
+        {doc.updated && <p className="text-xs text-[#475569]">Last updated: {doc.updated}</p>}
       </div>
       <div className="space-y-6">
-        {doc.sections.map((s) => (
-          <section key={s.heading} className="soft-card rounded-2xl p-6 space-y-2">
-            <h2 className="font-display text-xl font-bold text-[#1F2937]">{s.heading}</h2>
-            <p className="text-sm sm:text-base text-[#374151] leading-relaxed">{s.body}</p>
+        {doc.sections.map((s, idx) => (
+          <section
+            key={s.heading}
+            className="soft-card rounded-3xl p-6 space-y-2"
+            style={{ borderColor: idx % 2 === 0 ? '#7DD3FC' : '#F9A8D4' }}
+          >
+            <h2 className="font-display text-xl font-bold text-[#1E293B]">{s.heading}</h2>
+            <p className="text-sm sm:text-base text-[#334155] leading-relaxed">{s.body}</p>
           </section>
         ))}
       </div>
+    </div>
     </div>
   );
 };

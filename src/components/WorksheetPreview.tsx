@@ -816,29 +816,75 @@ export const WorksheetPreview: React.FC<PreviewProps> = ({
 
   return (
     <div
-      className={`worksheet-paper print-only-sheet relative overflow-hidden w-full ${aspectClass} rounded-2xl p-4 sm:p-6 flex flex-col border bg-white text-[#1F2937]`}
-      style={{ borderColor: bwMode ? '#475569' : '#DFD8CC' }}
+      className={`worksheet-paper print-only-sheet relative overflow-hidden w-full ${aspectClass} rounded-2xl p-4 sm:p-6 flex flex-col border-2 bg-white text-[#1F2937]`}
+      style={{ borderColor: bwMode ? '#475569' : theme.accent }}
     >
-      {!bwMode && <div className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundColor: accent }} aria-hidden="true" />}
+      {!bwMode && (
+        <div
+          className="absolute inset-x-0 top-0 h-2"
+          style={{
+            background:
+              theme.id === 'flowers' || theme.id === 'seasonal'
+                ? 'linear-gradient(90deg, #EC4899 0%, #F97316 20%, #FACC15 40%, #10B981 62%, #0EA5E9 82%, #8B5CF6 100%)'
+                : theme.accent,
+          }}
+          aria-hidden="true"
+        />
+      )}
 
-      <div className="flex items-start justify-between gap-2 pt-1 pb-2.5 border-b border-[#ECE6DC]">
+      {/* Subtle cheerful flower & butterfly corner accents inside color-mode sheets */}
+      {!bwMode && (
+        <>
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 40 40"
+            fill="none"
+            aria-hidden="true"
+            className="absolute bottom-7 right-2 opacity-60 pointer-events-none"
+          >
+            {[0, 60, 120, 180, 240, 300].map((a) => (
+              <ellipse
+                key={a}
+                cx="20"
+                cy="9"
+                rx="5.5"
+                ry="7.5"
+                fill={theme.id === 'ocean' ? '#38BDF8' : theme.id === 'dinosaurs' ? '#34D399' : '#F472B6'}
+                transform={`rotate(${a} 20 20)`}
+              />
+            ))}
+            <circle cx="20" cy="20" r="5.5" fill="#FACC15" />
+          </svg>
+        </>
+      )}
+
+      <div
+        className="flex items-start justify-between gap-2 pt-1.5 pb-2.5 px-2 -mx-2 rounded-xl border-b-2"
+        style={{
+          borderColor: bwMode ? '#CBD5E1' : theme.border,
+          backgroundColor: bwMode ? '#FFFFFF' : theme.tint,
+        }}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
-          <ThemeEmblemSvg themeId={theme.id} bw={bwMode} size={28} />
+          <ThemeEmblemSvg themeId={theme.id} bw={bwMode} size={30} />
           <div className="min-w-0">
-            <div className="text-sm sm:text-base font-display font-bold truncate">{title}</div>
-            <div className="text-[11px] font-medium text-[#526071] truncate">{instructionMap[type]}</div>
+            <div className="text-sm sm:text-base font-display font-bold truncate" style={{ color: bwMode ? '#1F2937' : theme.accent }}>
+              {title}
+            </div>
+            <div className="text-[11px] font-medium text-[#475569] truncate">{instructionMap[type]}</div>
           </div>
         </div>
-        <div className="text-right text-[10px] sm:text-[11px] text-[#526071] shrink-0">
-          <div>Name: <strong className="text-[#1F2937]">{cleanName}</strong></div>
+        <div className="text-right text-[10px] sm:text-[11px] text-[#475569] shrink-0">
+          <div>Name: <strong className="text-[#1E293B]">{cleanName}</strong></div>
           <div>Date: ________</div>
         </div>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col">{renderBody()}</div>
 
-      <div className="pt-2 border-t border-[#ECE6DC] flex items-center justify-between gap-2 text-[10px] text-[#526071]">
-        <span className="font-semibold" style={{ color: accent }}>Well done, {cleanName}</span>
+      <div className="pt-2 border-t-2 border-dashed flex items-center justify-between gap-2 text-[10px] text-[#475569]" style={{ borderColor: bwMode ? '#CBD5E1' : theme.border }}>
+        <span className="font-bold" style={{ color: bwMode ? '#334155' : theme.accent }}>Well done, {cleanName}!</span>
         <span className="font-mono tabular-nums">
           bloomkids.org · {pageLabel || format.toUpperCase()}
         </span>

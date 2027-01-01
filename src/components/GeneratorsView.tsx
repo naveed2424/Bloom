@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Download, Eye, EyeOff, ImageDown, Link2, Printer, RefreshCw, Users } from 'lucide-react';
+import type { ColorPalette } from '../App';
 import { SheetGeneratorType } from '../data/sheetsCatalog';
 import { getCopy } from '../lib/i18n';
 import {
@@ -50,6 +51,8 @@ interface GeneratorsViewProps {
   mode: GeneratorMode;
   initialName: string;
   initialTheme?: string;
+  palette: ColorPalette;
+  onPaletteChange: (next: ColorPalette) => void;
   onNameChange: (name: string) => void;
   onNavigate: (path: string) => void;
   onTrackEvent: (type: 'generate' | 'download' | 'checkout_attempt') => void;
@@ -74,6 +77,8 @@ export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
   mode,
   initialName,
   initialTheme,
+  palette,
+  onPaletteChange,
   onNameChange,
   onNavigate,
   onTrackEvent,
@@ -383,38 +388,87 @@ export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
     (mode === 'name-book' ? `${sanitizeChildName(initialName) || 'Olivia'}'s Booklet (${bookCode})` : info.title);
 
   return (
-    <div className="bg-[#FCFAF6] min-h-[calc(100vh-4rem)] py-8">
+    <div className="band-hero-garden min-h-[calc(100vh-4rem)] py-8">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-6">
-        {/* Clean scrollable tool selector bar */}
-        <div className="no-print flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-[#E6E0D6]">
-          {toolTabs.map((t) => {
-            const active = t.key === mode || (mode === 'gen-mazes' && t.key === 'gen-logic');
-            return (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => onNavigate(buildPath(lang, t.key))}
-                className={`px-3.5 py-1.5 text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[#6B5BD2] text-white'
-                    : 'text-[#374151] hover:bg-[#F3F1FC] hover:text-[#6B5BD2]'
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
+        {/* Scrollable colorful tool selector bar + Blue/Pink quick picker */}
+        <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b-2 border-white/80">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {toolTabs.map((t, idx) => {
+              const active = t.key === mode || (mode === 'gen-mazes' && t.key === 'gen-logic');
+              const isBlue = palette === 'blue' ? true : palette === 'pink' ? false : idx % 2 === 0;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => onNavigate(buildPath(lang, t.key))}
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl whitespace-nowrap shrink-0 border-2 transition-all ${
+                    active
+                      ? isBlue
+                        ? 'bg-[#0284C7] text-white border-[#075985] shadow-sm'
+                        : 'bg-[#DB2777] text-white border-[#9D174D] shadow-sm'
+                      : 'bg-white/90 text-[#1E293B] border-white hover:border-[#38BDF8]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onPaletteChange('rainbow')}
+              className={`px-3 py-1.5 text-[11px] font-bold rounded-xl border-2 whitespace-nowrap ${
+                palette === 'rainbow'
+                  ? 'bg-gradient-to-r from-[#0284C7] to-[#DB2777] text-white border-white'
+                  : 'bg-white text-[#1E293B] border-[#CBD5E1]'
+              }`}
+            >
+              Blue + Pink
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onPaletteChange('blue');
+                if (themeId === 'flowers') setThemeId('ocean');
+              }}
+              className={`px-3 py-1.5 text-[11px] font-bold rounded-xl border-2 whitespace-nowrap ${
+                palette === 'blue'
+                  ? 'bg-[#0284C7] text-white border-[#075985]'
+                  : 'bg-[#E0F2FE] text-[#0369A1] border-[#38BDF8]'
+              }`}
+            >
+              Boys · Blue
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onPaletteChange('pink');
+                if (themeId === 'ocean') setThemeId('flowers');
+              }}
+              className={`px-3 py-1.5 text-[11px] font-bold rounded-xl border-2 whitespace-nowrap ${
+                palette === 'pink'
+                  ? 'bg-[#DB2777] text-white border-[#9D174D]'
+                  : 'bg-[#FCE7F3] text-[#9D174D] border-[#F472B6]'
+              }`}
+            >
+              Girls · Pink
+            </button>
+          </div>
         </div>
 
         {/* Clean page heading */}
         <div className="no-print max-w-3xl">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937]">{info.title}</h1>
-          <p className="text-sm sm:text-base text-[#526071] mt-1.5 leading-relaxed">{info.desc}</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1E293B]">{info.title}</h1>
+          <p className="text-sm sm:text-base text-[#334155] font-medium mt-1.5 leading-relaxed">{info.desc}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Controls Panel */}
-          <div className="no-print lg:col-span-5 soft-card rounded-2xl p-6 space-y-5">
+          <div
+            className="no-print lg:col-span-5 soft-card rounded-3xl p-6 space-y-5"
+            style={{ borderColor: palette === 'blue' ? '#38BDF8' : palette === 'pink' ? '#F472B6' : '#7DD3FC' }}
+          >
             {!(mode === 'gen-name' && classListMode) && (
               <div className={mode === 'gen-full-name' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
                 <div>

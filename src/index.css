@@ -7,40 +7,25 @@
   --font-dyslexic: "Lexend", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* bloomkids.org Warm Cream & Soft Pastel Palette */
-  --color-cream: #fcfaf6;
+  /* bloomkids.org Vibrant Joyful Garden Palette (Inclusive for Boys Blue & Girls Pink) */
+  --color-cream: #fffdf7;
   --color-surface: #ffffff;
-  --color-warm-tint: #f6f2ea;
-  --color-ink: #1f2937;
-  --color-ink-soft: #374151;
-  --color-muted: #526071;
-  --color-border-soft: #e6e0d6;
-  --color-border-strong: #d5cdc0;
+  --color-ink: #1e293b;
+  --color-ink-soft: #334155;
+  --color-muted: #475569;
 
-  /* Soft Pastel Accents (inclusive, calm, accessible contrast) */
-  --color-lavender: #6b5bd2;
-  --color-lavender-tint: #f3f1fc;
-  --color-lavender-border: #dcd6f7;
-
-  --color-sky: #2f7da5;
-  --color-sky-tint: #edf5fa;
-  --color-sky-border: #cde2ee;
-
-  --color-mint: #2c7f65;
-  --color-mint-tint: #ecf6f2;
-  --color-mint-border: #c9e6dc;
-
-  --color-peach: #c26846;
-  --color-peach-tint: #fcf2ed;
-  --color-peach-border: #f0d7cb;
-
-  --color-rose: #b85374;
-  --color-rose-tint: #fbf0f4;
-  --color-rose-border: #edd0da;
-
-  --color-butter: #a87a18;
-  --color-butter-tint: #fbf6e8;
-  --color-butter-border: #ebdec0;
+  --color-sky-vivid: #0ea5e9;
+  --color-sky-deep: #0284c7;
+  --color-berry: #ec4899;
+  --color-berry-deep: #db2777;
+  --color-meadow: #10b981;
+  --color-meadow-deep: #059669;
+  --color-sunny: #facc15;
+  --color-sunny-deep: #d97706;
+  --color-violet-vivid: #8b5cf6;
+  --color-violet-deep: #7c3aed;
+  --color-tangerine: #f97316;
+  --color-tangerine-deep: #ea580c;
 }
 
 @layer base {
@@ -74,7 +59,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-sky);
+    outline: 3px solid var(--color-sky-vivid);
     outline-offset: 2px;
   }
 }
@@ -83,30 +68,268 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ============================================================
+   DEFAULT (RAINBOW — BOYS BLUE & GIRLS PINK TOGETHER)
+   ============================================================ */
+.rainbow-ribbon {
+  height: 7px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #0284c7 0%,
+    #38bdf8 22%,
+    #facc15 48%,
+    #f472b6 74%,
+    #db2777 100%
+  );
+}
+
+.text-rainbow {
+  background: linear-gradient(95deg, #0284c7 0%, #2563eb 28%, #8b5cf6 52%, #db2777 78%, #ec4899 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.band-hero-garden {
+  background: linear-gradient(125deg, #bae6fd 0%, #e0f2fe 30%, #fef9c3 52%, #fce7f3 78%, #fbcfe8 100%);
+}
+
+.band-sunny {
+  background: linear-gradient(120deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+}
+
+.band-sky-sun {
+  background: linear-gradient(135deg, #bae6fd 0%, #e0f2fe 52%, #f0f9ff 100%);
+}
+
+.band-meadow {
+  background: linear-gradient(135deg, #dcfce7 0%, #e0f2fe 52%, #fce7f3 100%);
+}
+
+.band-berry-peach {
+  background: linear-gradient(135deg, #fbcfe8 0%, #fce7f3 52%, #fff1f2 100%);
+}
+
+.band-lavender {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 50%, #fce7f3 100%);
+}
+
+.band-ocean {
+  background: linear-gradient(135deg, #bae6fd 0%, #cffafe 52%, #e0f2fe 100%);
+}
+
+.band-final-rainbow {
+  background: linear-gradient(125deg, #bae6fd 0%, #e0f2fe 28%, #fef9c3 52%, #fce7f3 76%, #fbcfe8 100%);
+}
+
+.band-footer-garden {
+  background: linear-gradient(180deg, #e0f2fe 0%, #fef9c3 48%, #fce7f3 100%);
+}
+
+.btn-toy-primary {
+  background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 0 #9d174d, 0 8px 18px rgba(236, 72, 153, 0.28);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, filter 150ms ease;
+}
+
+.btn-toy-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #9d174d, 0 12px 22px rgba(236, 72, 153, 0.32);
+}
+
+.btn-toy-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #9d174d;
+}
+
+.btn-toy-green {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 0 #075985, 0 8px 18px rgba(14, 165, 233, 0.28);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, filter 150ms ease;
+}
+
+.btn-toy-green:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #075985;
+}
+
+.btn-toy-green:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #075985;
+}
+
+/* ============================================================
+   BOYS · BLUE PALETTE MODE
+   ============================================================ */
+[data-palette="blue"] .rainbow-ribbon {
+  background: linear-gradient(90deg, #1d4ed8 0%, #0284c7 30%, #0ea5e9 60%, #38bdf8 82%, #22d3ee 100%);
+}
+
+[data-palette="blue"] .text-rainbow {
+  background: linear-gradient(95deg, #1e40af 0%, #0284c7 45%, #0891b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-palette="blue"] .band-hero-garden {
+  background: linear-gradient(135deg, #bae6fd 0%, #dbeafe 48%, #cffafe 100%);
+}
+
+[data-palette="blue"] .band-sunny,
+[data-palette="blue"] .band-berry-peach,
+[data-palette="blue"] .band-meadow {
+  background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 55%, #ecfeff 100%);
+}
+
+[data-palette="blue"] .band-sky-sun,
+[data-palette="blue"] .band-lavender,
+[data-palette="blue"] .band-ocean {
+  background: linear-gradient(135deg, #bae6fd 0%, #eff6ff 55%, #cffafe 100%);
+}
+
+[data-palette="blue"] .band-final-rainbow {
+  background: linear-gradient(135deg, #93c5fd 0%, #bae6fd 45%, #a5f3fc 100%);
+}
+
+[data-palette="blue"] .band-footer-garden {
+  background: linear-gradient(180deg, #bae6fd 0%, #dbeafe 55%, #cffafe 100%);
+}
+
+[data-palette="blue"] .btn-toy-primary {
+  background: linear-gradient(135deg, #0ea5e9 0%, #1d4ed8 100%);
+  box-shadow: 0 4px 0 #1e3a8a, 0 8px 18px rgba(29, 78, 216, 0.28);
+}
+
+[data-palette="blue"] .btn-toy-primary:hover {
+  box-shadow: 0 6px 0 #1e3a8a, 0 12px 22px rgba(29, 78, 216, 0.34);
+}
+
+/* ============================================================
+   GIRLS · PINK PALETTE MODE
+   ============================================================ */
+[data-palette="pink"] .rainbow-ribbon {
+  background: linear-gradient(90deg, #be185d 0%, #db2777 32%, #ec4899 62%, #f472b6 84%, #fb7185 100%);
+}
+
+[data-palette="pink"] .text-rainbow {
+  background: linear-gradient(95deg, #be185d 0%, #db2777 45%, #c026d3 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-palette="pink"] .band-hero-garden {
+  background: linear-gradient(135deg, #fbcfe8 0%, #fce7f3 48%, #fae8ff 100%);
+}
+
+[data-palette="pink"] .band-sunny,
+[data-palette="pink"] .band-sky-sun,
+[data-palette="pink"] .band-ocean {
+  background: linear-gradient(135deg, #fce7f3 0%, #fff1f2 55%, #fae8ff 100%);
+}
+
+[data-palette="pink"] .band-berry-peach,
+[data-palette="pink"] .band-lavender,
+[data-palette="pink"] .band-meadow {
+  background: linear-gradient(135deg, #fbcfe8 0%, #fdf2f8 55%, #f5d0fe 100%);
+}
+
+[data-palette="pink"] .band-final-rainbow {
+  background: linear-gradient(135deg, #f9a8d4 0%, #fbcfe8 48%, #f5d0fe 100%);
+}
+
+[data-palette="pink"] .band-footer-garden {
+  background: linear-gradient(180deg, #fbcfe8 0%, #fce7f3 55%, #fae8ff 100%);
+}
+
+[data-palette="pink"] .btn-toy-green {
+  background: linear-gradient(135deg, #ec4899 0%, #c026d3 100%);
+  box-shadow: 0 4px 0 #86198f, 0 8px 18px rgba(192, 38, 211, 0.25);
+}
+
+[data-palette="pink"] .btn-toy-green:hover {
+  box-shadow: 0 6px 0 #86198f;
+}
+
+/* Tactile Playful Cards */
 .worksheet-paper {
   background: #ffffff;
-  box-shadow: 0 12px 32px rgba(31, 41, 55, 0.08), 0 2px 6px rgba(31, 41, 55, 0.04);
+  box-shadow: 0 18px 40px rgba(30, 41, 59, 0.14), 0 4px 10px rgba(14, 165, 233, 0.12);
 }
 
 .soft-card {
   background: #ffffff;
-  border: 1px solid var(--color-border-soft);
-  box-shadow: 0 2px 10px rgba(31, 41, 55, 0.03);
+  border: 2px solid #cbd5e1;
+  box-shadow: 0 5px 0 rgba(30, 41, 59, 0.06), 0 10px 22px rgba(30, 41, 59, 0.05);
 }
 
 .soft-card-hover {
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .soft-card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(31, 41, 55, 0.06);
-  border-color: var(--color-border-strong);
+  transform: translateY(-4px);
+  box-shadow: 0 9px 0 rgba(14, 165, 233, 0.16), 0 16px 28px rgba(236, 72, 153, 0.14);
+}
+
+/* Gentle Compositor-Only Garden Animations */
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+
+@keyframes float-drift {
+  0%, 100% { transform: translate(0px, 0px) rotate(-4deg); }
+  50% { transform: translate(8px, -12px) rotate(5deg); }
+}
+
+@keyframes sway-flower {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes flutter-wings {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.76); }
+}
+
+@keyframes twinkle-star {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.95; }
+  50% { transform: scale(1.22) rotate(16deg); opacity: 1; }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.2s ease-in-out infinite;
+}
+
+.animate-float-drift {
+  animation: float-drift 6.4s ease-in-out infinite;
+}
+
+.animate-sway {
+  transform-origin: center bottom;
+  animation: sway-flower 4.6s ease-in-out infinite;
+}
+
+.animate-flutter {
+  transform-origin: 36px 32px;
+  animation: flutter-wings 1.15s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkle-star 3.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
