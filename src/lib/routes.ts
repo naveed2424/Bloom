@@ -65,6 +65,8 @@ const PATHS: Record<
   legal: '/legal-notice',
 };
 
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 export function buildPath(_lang: Lang, key: RouteKey, param?: string, query?: string): string {
   let path = '/';
   if (key === 'pack-detail') path = `/packs/${param || ''}`;
@@ -74,11 +76,16 @@ export function buildPath(_lang: Lang, key: RouteKey, param?: string, query?: st
   else if (key === 'guide-detail') path = `/guides/${param || ''}`;
   else if (key === 'not-found') path = '/404';
   else path = PATHS[key];
-  return query ? `${path}?${query}` : path;
+  const basePath = `${BASE_PATH}${path}`;
+  return query ? `${basePath}?${query}` : basePath;
 }
 
 export function matchRoute(rawPathname: string, rawSearch = ''): RouteMatch {
-  let clean = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname || '/';
+  let clean = rawPathname || '/';
+  if (BASE_PATH && (clean === BASE_PATH || clean.startsWith(`${BASE_PATH}/`))) {
+    clean = clean.slice(BASE_PATH.length) || '/';
+  }
+  clean = clean.length > 1 ? clean.replace(/\/+$/, '') : clean;
   // Gracefully map any legacy /en prefix back to clean root English URLs
   if (clean === '/en') clean = '/';
   else if (clean.startsWith('/en/')) clean = clean.slice(3);

@@ -1,12 +1,14 @@
 import { Lang } from './routes';
 
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+
 export const ASSETS = {
-  heroGarden: '/src/assets/images/hero_garden_butterflies_1798817539802.jpg',
-  mascotButterfly: '/src/assets/images/mascot_butterfly_garden_1798817540088.jpg',
-  kidsColoringFlowers: '/src/assets/images/kids_coloring_flowers_1798817541319.jpg',
-  heroParentChild: '/src/assets/images/hero_parent_child_tracing_1798816977052.jpg',
-  parentGuideMaze: '/src/assets/images/parent_guide_reading_1798816980028.jpg',
-  teacherClassroom: '/src/assets/images/teacher_classroom_sheets_1798816979149.jpg',
+  heroGarden: asset('src/assets/images/hero_garden_butterflies_1798817539802.jpg'),
+  mascotButterfly: asset('src/assets/images/mascot_butterfly_garden_1798817540088.jpg'),
+  kidsColoringFlowers: asset('src/assets/images/kids_coloring_flowers_1798817541319.jpg'),
+  heroParentChild: asset('src/assets/images/hero_parent_child_tracing_1798816977052.jpg'),
+  parentGuideMaze: asset('src/assets/images/parent_guide_reading_1798816980028.jpg'),
+  teacherClassroom: asset('src/assets/images/teacher_classroom_sheets_1798816979149.jpg'),
 };
 
 export const LEVEL_ENGLISH_LABELS: Record<string, string> = {

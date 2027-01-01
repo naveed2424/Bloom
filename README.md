@@ -2,6 +2,10 @@
 
 Complete React + Vite + Express + TypeScript + Tailwind v4 web application for parents and teachers of children aged 3–8 (PS, MS, GS, CP, CE1).
 
+## GitHub Pages
+
+The `Deploy GitHub Pages` workflow builds the Vite frontend and publishes `dist/`. In the repository's **Settings → Pages**, set **Build and deployment → Source** to **GitHub Actions**. The project-site base path and SPA fallback are configured for Pages. GitHub Pages only hosts the frontend; account, newsletter, contact, admin, and checkout API features require deploying `server.ts` to a Node.js host.
+
 ## What is included and working right now
 - **French-first + English mirror** (`/en/...`) with translated slugs, canonical links, `hreflang` alternates, and dynamic JSON-LD structured data (`WebApplication`, `FAQPage`, `BreadcrumbList`, `HowTo`).
 - **G1 Name Tracing Generator**: Accents/hyphens/apostrophes (`é è ê ë à â ç œ - '`), French school cursive (`Playwrite FR Moderne`) & script, dotted/hollow/grey fading lines, 3-line school ruling, exact mm height presets (6–18 mm), start dots, **class list PDF up to 60 students in 1 file**, A4 & US Letter, portrait/landscape, B/W ink-saver mode.

@@ -1,3 +1,5 @@
+import { ASSETS } from '../lib/i18n';
+
 export interface GuideItem {
   id: string;
   slugFr: string;
@@ -55,7 +57,7 @@ export const PARENT_GUIDES: GuideItem[] = [
     readTimeMin: 5,
     sourceLabel: 'Éduscol — Programme d’enseignement de l’école maternelle',
     sourceUrl: 'https://eduscol.education.fr/document/50983/download',
-    image: '/src/assets/images/hero_parent_child_tracing_1798816977052.jpg',
+    image: ASSETS.heroParentChild,
     sectionsFr: [
       {
         heading: 'D’abord reconnaître avant de tracer',
@@ -120,7 +122,7 @@ export const PARENT_GUIDES: GuideItem[] = [
     readTimeMin: 6,
     sourceLabel: 'Ministère de l’Éducation nationale — Attendus de fin de cycle 1',
     sourceUrl: 'https://www.education.gouv.fr/bo/21/Hebdo25/MENE2115794A.htm',
-    image: '/src/assets/images/teacher_classroom_sheets_1798816979149.jpg',
+    image: ASSETS.teacherClassroom,
     sectionsFr: [
       {
         heading: 'Miser sur la confiance avant les cahiers de vacances',
@@ -169,7 +171,7 @@ export const PARENT_GUIDES: GuideItem[] = [
     readTimeMin: 4,
     sourceLabel: 'Éduscol — Le graphisme et l’écriture en maternelle',
     sourceUrl: 'https://eduscol.education.fr/',
-    image: '/src/assets/images/parent_guide_reading_1798816980028.jpg',
+    image: ASSETS.parentGuideMaze,
     sectionsFr: [
       {
         heading: 'Du grand geste au petit geste',
@@ -218,7 +220,7 @@ export const PARENT_GUIDES: GuideItem[] = [
     readTimeMin: 5,
     sourceLabel: 'Éduscol — Construire les premiers outils pour structurer sa pensée',
     sourceUrl: 'https://eduscol.education.fr/',
-    image: '/src/assets/images/teacher_classroom_sheets_1798816979149.jpg',
+    image: ASSETS.teacherClassroom,
     sectionsFr: [
       {
         heading: 'Manipuler avant d’écrire les chiffres',
@@ -267,7 +269,7 @@ export const PARENT_GUIDES: GuideItem[] = [
     readTimeMin: 4,
     sourceLabel: 'Éduscol — Résolution de problèmes et pensée logique',
     sourceUrl: 'https://eduscol.education.fr/',
-    image: '/src/assets/images/parent_guide_reading_1798816980028.jpg',
+    image: ASSETS.parentGuideMaze,
     sectionsFr: [
       {
         heading: 'Penser, anticiper, vérifier',
@@ -316,7 +318,7 @@ export const PARENT_GUIDES: GuideItem[] = [
     readTimeMin: 3,
     sourceLabel: 'CNIL — Protéger les données des mineurs',
     sourceUrl: 'https://www.cnil.fr/fr/la-protection-des-donnees-des-mineurs',
-    image: '/src/assets/images/hero_parent_child_tracing_1798816977052.jpg',
+    image: ASSETS.heroParentChild,
     sectionsFr: [
       {
         heading: 'Les adultes utilisent le site, les enfants utilisent le papier',
