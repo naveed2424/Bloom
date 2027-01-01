@@ -1,0 +1,6 @@
+{
+  "name": "PetitTracé — Fiches Éducatives Personnalisées",
+  "description": "Générateur de fiches personnalisées au prénom de votre enfant (3 à 8 ans), bibliothèque de 120 fiches gratuites PS/MS/GS/CP/CE1, jeux de logique et cahier prénom à imprimer en PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

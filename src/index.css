@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-cursive: "Playwrite FR Moderne", cursive;
+  --font-dyslexic: "Lexend", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-canvas: #fffdf7;
+  --color-surface: #ffffff;
+  --color-ink: #1e293b;
+  --color-muted: #475569;
+  --color-border-soft: #e2e8f0;
+  --color-petal: #d9466a;
+  --color-sky: #0f7cb8;
+  --color-meadow: #1b8755;
+  --color-daisy: #c27d00;
+  --color-sun: #ffc83d;
+  --color-lavender: #6e48b8;
+  --color-coral: #d45b22;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-cursive-fr {
+    font-family: var(--font-cursive);
+  }
+
+  .dyslexia-mode {
+    font-family: var(--font-dyslexic) !important;
+    letter-spacing: 0.03em;
+    line-height: 1.75;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0f7cb8;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.worksheet-paper {
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(15, 124, 184, 0.12);
+}
+
+.garden-rainbow-bar {
+  background: linear-gradient(90deg, #0f7cb8 0%, #1b8755 22%, #ffc83d 44%, #e86832 62%, #d9466a 80%, #6e48b8 100%);
+}
+
+.band-hero {
+  background: linear-gradient(135deg, #e5f5ff 0%, #fff7d6 35%, #e8faf1 68%, #ffedf3 100%);
+}
+
+.band-sky {
+  background: linear-gradient(180deg, #e6f5ff 0%, #f1faff 100%);
+}
+
+.band-sunny {
+  background: linear-gradient(135deg, #fff6d1 0%, #ffefe4 55%, #fff5f8 100%);
+}
+
+.band-meadow {
+  background: linear-gradient(180deg, #e4f9ee 0%, #eefcf5 55%, #e8f6ff 100%);
+}
+
+.band-lavender {
+  background: linear-gradient(135deg, #f2ebff 0%, #e8f4ff 55%, #ffebf2 100%);
+}
+
+.band-trust {
+  background: linear-gradient(135deg, #e7f6ff 0%, #e9fbf2 50%, #fff6da 100%);
+}
+
+.band-footer {
+  background: linear-gradient(135deg, #e5f3ff 0%, #f1ebff 45%, #fff0e6 80%, #e6f9ef 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    page-break-inside: avoid;
+  }
+}
