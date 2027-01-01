@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>bloomkids.org</title>
+    <script>
+      // GitHub Pages SPA fallback redirect preserving full path, query string, and hash
+      (function () {
+        var l = window.location;
+        var redirect = l.pathname + l.search + l.hash;
+        sessionStorage.setItem('bloomkids_spa_redirect', redirect);
+        l.replace(l.protocol + '//' + l.host + '/');
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

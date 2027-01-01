@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Download, LogOut, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Download, ExternalLink, LogOut, Trash2, UserPlus } from 'lucide-react';
 import { KEYWORD_MAP_SUMMARY, PackItem, PRINTABLE_PACKS } from '../data/guidesAndPacks';
 import { buildPath, Lang } from '../lib/routes';
+import { getCheckoutUrl } from '../lib/siteConfig';
 
 interface UserState {
   id: string;
@@ -10,6 +11,28 @@ interface UserState {
   children: Array<{ id: string; firstName: string; age: number }>;
   books: Array<{ id: string; childName: string; age: number; theme: string; code: string }>;
   downloads: Array<{ id: string; title: string; createdAt: string }>;
+}
+
+function PackCoverSvg({ pack }: { pack: PackItem }) {
+  return (
+    <div className="aspect-[4/3] rounded-t-2xl p-6 flex flex-col justify-between border-b" style={{ backgroundColor: pack.tint, borderColor: pack.border }}>
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: pack.accent }}>
+          bloomkids.org PDF
+        </span>
+        <span className="text-[11px] text-[#526071]">{pack.ageRange.replace('Suggested ', '')}</span>
+      </div>
+      <div className="bg-white rounded-xl border p-4 shadow-xs space-y-2.5" style={{ borderColor: pack.border }}>
+        <div className="h-1.5 w-16 rounded-full" style={{ backgroundColor: pack.accent }} />
+        <div className="font-display text-sm font-bold text-[#1F2937] leading-snug">{pack.titleEn}</div>
+        <div className="space-y-1.5 pt-1">
+          <div className="h-px bg-[#CBD5E1]" />
+          <div className="h-px border-t border-dashed border-[#CBD5E1]" />
+          <div className="h-0.5" style={{ backgroundColor: pack.accent, opacity: 0.45 }} />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 interface PricingViewProps {
@@ -21,180 +44,54 @@ interface PricingViewProps {
 
 export const PacksAndPricingView: React.FC<PricingViewProps & { showPacksOnly?: boolean }> = ({
   lang,
-  onStartCheckout,
-  checkoutNotice,
   onNavigate,
-  showPacksOnly = false,
-}) => {
-  const fmt = (usd: number) => `$${usd.toFixed(2)}`;
+}) => (
+  <div className="bg-[#FCFAF6] min-h-[calc(100vh-4rem)] py-12">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-10">
+      <div className="max-w-3xl space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2]">Printable Learning Packs</p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937]">
+          Curated PDF workbooks &amp; bundles
+        </h1>
+        <p className="text-base text-[#526071] leading-relaxed">
+          All bloomkids.org web generators and 120 library worksheets stay completely free. These optional digital PDF collections offer cohesive, binder-ready learning sets for home or classroom printing.
+        </p>
+      </div>
 
-  const planStyles = [
-    { bg: '#E3F8EE', border: '#A8E4C7', accent: '#1B8755', btn: 'bg-[#1B8755] text-white hover:bg-[#146C43]' },
-    { bg: '#FFEBF0', border: '#F8C1D1', accent: '#D9466A', btn: 'bg-[#D9466A] text-white hover:bg-[#BE3458]' },
-    { bg: '#E4F5FF', border: '#A6DCF9', accent: '#0F7CB8', btn: 'bg-[#0F7CB8] text-white hover:bg-[#0B6396]' },
-  ];
-  const packStyles = [
-    { bg: '#E4F5FF', border: '#A6DCF9', accent: '#0F7CB8' },
-    { bg: '#F1EBFF', border: '#D0BDF9', accent: '#6E48B8' },
-    { bg: '#FFF6D6', border: '#F6D982', accent: '#A86B00' },
-    { bg: '#FFEBF0', border: '#F8C1D1', accent: '#D9466A' },
-  ];
-
-  return (
-    <div className="band-sunny min-h-[calc(100vh-4rem)] py-10">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-14">
-        <div className="max-w-3xl">
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1E293B]">
-            {showPacksOnly ? 'Printable PDF Activity Packs' : 'Simple, honest pricing'}
-          </h1>
-          <p className="text-base text-[#334155] mt-2">
-            All 120 library sheets and core generators stay free. Optional packs and memberships keep BloomTrace 100% ad-free for boys and girls.
-          </p>
-          {checkoutNotice && (
-            <div className="mt-4 p-4 rounded-2xl bg-[#FFF7ED] border-2 border-[#FED7AA] text-sm text-[#9A3412]">
-              {checkoutNotice}
-            </div>
-          )}
-        </div>
-
-        {!showPacksOnly && (
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                id: 'free',
-                name: 'Free',
-                price: '$0',
-                period: 'forever',
-                desc: 'For families getting started.',
-                features: [
-                  '120 free worksheets (Ages 3–8)',
-                  'Name, letters & numbers generators',
-                  'Core math & butterfly logic puzzles',
-                  'Ad-free US Letter & A4 PDFs',
-                ],
-                cta: 'Start free',
-                action: () => onNavigate(buildPath(lang, 'gen-name')),
-                primary: false,
-              },
-              {
-                id: 'plan-premium-monthly',
-                name: 'Family Premium',
-                price: '$5.49',
-                period: '/ month (or $43.99/yr)',
-                desc: 'Unlimited access for growing families.',
-                features: [
-                  'All printable packs included',
-                  'Unlimited personalized name books',
-                  'Saved child profiles (first name + age)',
-                  'Weekly fresh printable packs',
-                ],
-                cta: 'Choose Premium',
-                action: () => onStartCheckout('plan-premium-monthly'),
-                primary: true,
-              },
-              {
-                id: 'plan-teacher-monthly',
-                name: 'Teacher Plan',
-                price: '$8.99',
-                period: '/ month',
-                desc: 'Built for classrooms up to 60 students.',
-                features: [
-                  'Batch class lists up to 60 names',
-                  'Classroom printing license',
-                  'Full answer keys & seasonal kits',
-                  'Automatic tax invoices',
-                ],
-                cta: 'Choose Teacher',
-                action: () => onStartCheckout('plan-teacher-monthly'),
-                primary: false,
-              },
-            ].map((plan, idx) => {
-              const st = planStyles[idx];
-              return (
-                <div
-                  key={plan.id}
-                  className="rounded-2xl p-6 flex flex-col justify-between border-2 shadow-md"
-                  style={{ backgroundColor: st.bg, borderColor: st.border }}
-                >
-                  <div>
-                    <h2 className="font-display text-xl font-bold" style={{ color: st.accent }}>{plan.name}</h2>
-                    <div className="mt-3 flex items-baseline gap-1.5">
-                      <span className="font-display text-3xl font-bold tabular-nums text-[#1E293B]">{plan.price}</span>
-                      <span className="text-xs text-[#334155]">{plan.period}</span>
-                    </div>
-                    <p className="text-sm text-[#334155] mt-2">{plan.desc}</p>
-                    <ul className="mt-5 space-y-2.5 text-sm text-[#1E293B]">
-                      {plan.features.map((f, i) => (
-                        <li key={i}>• {f}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={plan.action}
-                    className={`mt-6 w-full py-2.5 px-4 text-sm font-semibold rounded-full transition-colors shadow-sm ${st.btn}`}
-                  >
-                    {plan.cta}
-                  </button>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {PRINTABLE_PACKS.map((pack) => {
+          const href = buildPath(lang, 'pack-detail', pack.slugEn);
+          return (
+            <a
+              key={pack.id}
+              href={href}
+              onClick={(e) => { e.preventDefault(); onNavigate(href); }}
+              className="group soft-card soft-card-hover rounded-2xl overflow-hidden flex flex-col justify-between"
+            >
+              <div>
+                <PackCoverSvg pack={pack} />
+                <div className="p-5 space-y-2.5">
+                  <h2 className="font-display text-lg font-bold text-[#1F2937] group-hover:text-[#6B5BD2] transition-colors leading-snug">
+                    {pack.titleEn}
+                  </h2>
+                  <p className="text-xs text-[#526071] leading-relaxed">{pack.shortDescEn}</p>
                 </div>
-              );
-            })}
-          </section>
-        )}
+              </div>
+              <div className="px-5 pb-5 pt-3 border-t border-[#ECE6DC] flex items-center justify-between">
+                <span className="font-display text-xl font-bold tabular-nums text-[#1F2937]">${pack.priceUsd.toFixed(2)}</span>
+                <span className="text-xs font-semibold" style={{ color: pack.accent }}>View details →</span>
+              </div>
+            </a>
+          );
+        })}
+      </div>
 
-        <section>
-          <h2 className="font-display text-2xl font-bold mb-6 text-[#1E293B]">One-time Printable Packs</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {PRINTABLE_PACKS.map((p, idx) => {
-              const href = buildPath(lang, 'pack-detail', p.slugEn);
-              const st = packStyles[idx % packStyles.length];
-              return (
-                <div
-                  key={p.id}
-                  className="rounded-2xl p-6 flex flex-col justify-between border-2 shadow-sm"
-                  style={{ backgroundColor: st.bg, borderColor: st.border }}
-                >
-                  <div>
-                    <div className="text-xs font-semibold mb-1" style={{ color: st.accent }}>
-                      {p.levelEn} · <span className="tabular-nums">{p.pages} PDF pages</span>
-                    </div>
-                    <a href={href} onClick={(e) => { e.preventDefault(); onNavigate(href); }} className="font-display text-xl font-bold text-[#1E293B] hover:underline">
-                      {p.titleEn}
-                    </a>
-                    <p className="text-sm text-[#334155] mt-2">{p.summaryEn}</p>
-                    <ul className="mt-4 space-y-1 text-sm text-[#334155]">
-                      {p.includesEn.map((line, i) => (
-                        <li key={i}>• {line}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="mt-5 pt-4 border-t border-white/80 flex items-center justify-between gap-4">
-                    <span className="font-display text-2xl font-bold tabular-nums text-[#1E293B]">{fmt(p.priceUsd)}</span>
-                    <button
-                      type="button"
-                      onClick={() => onStartCheckout(p.id)}
-                      className="px-4 py-2 text-sm font-semibold bg-[#1B8755] text-white rounded-full hover:bg-[#146C43] shadow-sm"
-                    >
-                      Buy pack
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <div className="text-xs text-[#334155] border-t border-[#F6D982] pt-5">
-          Refund policy: clear 14-day satisfaction window — read our{' '}
-          <a href={buildPath(lang, 'terms')} onClick={(e) => { e.preventDefault(); onNavigate(buildPath(lang, 'terms')); }} className="text-[#0F7CB8] font-semibold underline">
-            Terms &amp; Refunds
-          </a>{' '}
-          before checkout.
-        </div>
+      <div className="p-5 rounded-2xl bg-[#F6F2EA] border border-[#E6E0D6] text-xs text-[#526071] leading-relaxed">
+        Digital PDF delivery and payment processing are handled via configured external checkout links (such as Gumroad, Lemon Squeezy, or Stripe Payment Links). Exact page counts are confirmed upon uploading each final bundle PDF.
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 export const PackDetailView: React.FC<{
   lang: Lang;
@@ -202,28 +99,102 @@ export const PackDetailView: React.FC<{
   onStartCheckout: (itemId: string) => void;
   checkoutNotice: string | null;
   onNavigate: (path: string) => void;
-}> = ({ lang, pack, onStartCheckout, checkoutNotice, onNavigate }) => (
-  <div className="max-w-[900px] mx-auto px-4 sm:px-6 py-10 space-y-6">
-    <a href={buildPath(lang, 'packs')} onClick={(e) => { e.preventDefault(); onNavigate(buildPath(lang, 'packs')); }} className="text-sm text-[#526071] hover:text-[#D9466A]">
-      ← All packs
-    </a>
-    <div className="bg-white border border-[#F0E6D8] rounded-2xl p-8 space-y-5">
-      <div className="text-xs text-[#526071]">{pack.levelEn} · {pack.pages} PDF pages</div>
-      <h1 className="font-display text-3xl font-bold">{pack.titleEn}</h1>
-      <p className="text-base text-[#526071] leading-relaxed">{pack.summaryEn}</p>
-      <ul className="space-y-2 text-sm text-[#1E293B]">
-        {pack.includesEn.map((i, idx) => <li key={idx}>• {i}</li>)}
-      </ul>
-      <div className="pt-4 border-t border-[#F0E6D8] flex flex-wrap items-center justify-between gap-4">
-        <div className="font-display text-3xl font-bold tabular-nums">${pack.priceUsd.toFixed(2)}</div>
-        <button type="button" onClick={() => onStartCheckout(pack.id)} className="px-6 py-3 text-sm font-semibold bg-[#1F8A5B] text-white rounded-full hover:bg-[#176E48]">
-          Proceed to checkout
-        </button>
+}> = ({ lang, pack, onNavigate }) => {
+  const [showSetupNotice, setShowSetupNotice] = useState(false);
+  const externalUrl = getCheckoutUrl(pack.id);
+
+  return (
+    <div className="bg-[#FCFAF6] py-12">
+      <div className="max-w-[1040px] mx-auto px-4 sm:px-6 space-y-8">
+        <a
+          href={buildPath(lang, 'packs')}
+          onClick={(e) => { e.preventDefault(); onNavigate(buildPath(lang, 'packs')); }}
+          className="inline-flex items-center gap-1.5 text-sm text-[#526071] hover:text-[#6B5BD2]"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          All printable learning packs
+        </a>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-5 soft-card rounded-2xl overflow-hidden">
+            <PackCoverSvg pack={pack} />
+            <div className="p-5 grid grid-cols-3 gap-2">
+              {pack.previewLabels.map((lbl) => (
+                <div key={lbl} className="rounded-lg bg-[#FCFAF6] border border-[#E6E0D6] p-2.5 text-center text-[11px] font-medium text-[#374151]">
+                  {lbl}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 soft-card rounded-2xl p-7 space-y-6">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold" style={{ color: pack.accent }}>
+                {pack.ageRange} · {pack.fileFormat}
+              </div>
+              <h1 className="font-display text-3xl font-bold text-[#1F2937]">{pack.titleEn}</h1>
+              <p className="text-sm sm:text-base text-[#526071] leading-relaxed">{pack.summaryEn}</p>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-[#1F2937]">Learning objectives</h2>
+              <ul className="space-y-1.5 text-sm text-[#374151]">
+                {pack.objectivesEn.map((obj) => (
+                  <li key={obj} className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-[#2C7F65] shrink-0 mt-0.5" />
+                    <span>{obj}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-[#1F2937]">What’s included</h2>
+              <ul className="space-y-1.5 text-sm text-[#374151]">
+                {pack.includesEn.map((inc) => (
+                  <li key={inc}>• {inc}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="pt-5 border-t border-[#ECE6DC] flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="font-display text-3xl font-bold tabular-nums text-[#1F2937]">${pack.priceUsd.toFixed(2)}</div>
+                <div className="text-xs text-[#526071]">One-time digital download (USD)</div>
+              </div>
+
+              {externalUrl ? (
+                <a
+                  href={externalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-[#6B5BD2] rounded-xl hover:bg-[#5848BC]"
+                >
+                  Buy Pack
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowSetupNotice(true)}
+                  className="px-6 py-3 text-sm font-semibold text-white bg-[#6B5BD2] rounded-xl hover:bg-[#5848BC]"
+                >
+                  Buy Pack
+                </button>
+              )}
+            </div>
+
+            {showSetupNotice && !externalUrl && (
+              <div className="p-4 rounded-xl bg-[#FBF6E8] border border-[#EBDEC0] text-sm text-[#374151] leading-relaxed">
+                <strong>Checkout link not configured yet.</strong> No payment has been taken and no paid file is being distributed. To activate sales for this bundle, add your live Gumroad, Lemon Squeezy, or Stripe checkout URL inside <code>src/lib/siteConfig.ts</code> under <code>EXTERNAL_CHECKOUT_URLS[&quot;{pack.id}&quot;]</code>.
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-      {checkoutNotice && <p className="text-sm text-[#9A3412] bg-[#FFF7ED] border border-[#FED7AA] p-3 rounded-xl">{checkoutNotice}</p>}
     </div>
-  </div>
-);
+  );
+};
 
 interface AccountViewProps {
   lang: Lang;
@@ -256,18 +227,22 @@ export const AccountView: React.FC<AccountViewProps> = ({
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    const resp = await fetch(`/api/auth/${authMode}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await resp.json();
-    if (!resp.ok) {
-      setErr(data.error || 'Unable to sign in.');
-      return;
+    try {
+      const resp = await fetch(`/api/auth/${authMode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setErr(data.error || 'Unable to sign in.');
+        return;
+      }
+      onAuthSuccess(data.token, data.user);
+      onNavigate(buildPath(lang, 'account'));
+    } catch {
+      setErr('Accounts require backend hosting and are unavailable on a static-only host.');
     }
-    onAuthSuccess(data.token, data.user);
-    onNavigate(buildPath(lang, 'account'));
   };
 
   const addChild = async (e: React.FormEvent) => {
@@ -278,10 +253,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ firstName: childFirst.trim(), age: childAge }),
     });
-    if (resp.ok) {
-      setChildFirst('');
-      onRefreshAccount();
-    }
+    if (resp.ok) { setChildFirst(''); onRefreshAccount(); }
   };
 
   const deleteChild = async (id: string) => {
@@ -298,7 +270,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'bloomtrace-my-data.json';
+    a.download = 'bloomkids-my-data.json';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -313,34 +285,30 @@ export const AccountView: React.FC<AccountViewProps> = ({
   if (!token || !user) {
     return (
       <div className="max-w-[440px] mx-auto px-4 py-14">
-        <div className="bg-white border border-[#F0E6D8] rounded-2xl p-7 space-y-5 shadow-sm">
+        <div className="soft-card rounded-2xl p-7 space-y-5">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#1E293B]">
+            <h1 className="font-display text-2xl font-bold text-[#1F2937]">
               {authMode === 'login' ? 'Parent sign in' : 'Create parent account'}
             </h1>
             <p className="text-xs text-[#526071] mt-1">
-              Adult accounts only (no child accounts). Saved profiles store only first name and age.
+              Adult accounts only. Free worksheet generators never require sign-in.
             </p>
           </div>
           <form onSubmit={handleAuth} className="space-y-4">
             <div>
               <label className="block text-sm font-medium mb-1">Email</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2 border border-[#E6D5BE] rounded-full" />
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2 border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Password (8+ chars)</label>
-              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 border border-[#E6D5BE] rounded-full" />
+              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2 border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
             </div>
             {err && <p className="text-xs text-[#B91C1C]">{err}</p>}
-            <button type="submit" className="w-full py-2.5 text-sm font-semibold text-white bg-[#D9466A] rounded-full hover:bg-[#BE3458]">
+            <button type="submit" className="w-full py-2.5 text-sm font-semibold text-white bg-[#6B5BD2] rounded-xl hover:bg-[#5848BC]">
               {authMode === 'login' ? 'Sign in' : 'Sign up'}
             </button>
           </form>
-          <button
-            type="button"
-            onClick={() => setAuthMode((m) => (m === 'login' ? 'signup' : 'login'))}
-            className="w-full text-xs text-[#1680B2] hover:underline"
-          >
+          <button type="button" onClick={() => setAuthMode((m) => (m === 'login' ? 'signup' : 'login'))} className="w-full text-xs text-[#2F7DA5] hover:underline">
             {authMode === 'login' ? 'No account yet? Create one' : 'Already have an account? Sign in'}
           </button>
         </div>
@@ -350,38 +318,30 @@ export const AccountView: React.FC<AccountViewProps> = ({
 
   return (
     <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0E6D8] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E6E0D6] pb-5">
         <div>
           <h1 className="font-display text-3xl font-bold">Parent account</h1>
           <p className="text-sm text-[#526071]">{user.email} · Plan: {user.plan}</p>
         </div>
-        <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 text-sm border border-[#E6D5BE] rounded-full px-4 py-2 hover:bg-[#FFF8EE]">
+        <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 text-sm border border-[#D5CDC0] rounded-xl px-4 py-2 hover:bg-[#F6F2EA]">
           <LogOut className="w-4 h-4" />
           Sign out
         </button>
       </div>
 
-      <section className="bg-white border border-[#F0E6D8] rounded-2xl p-6 space-y-4">
-        <h2 className="font-display text-xl font-bold">Child profiles (first name + age only)</h2>
+      <section className="soft-card rounded-2xl p-6 space-y-4">
+        <h2 className="font-display text-xl font-bold">Saved first names (first name + age only)</h2>
         <form onSubmit={addChild} className="flex flex-wrap gap-3">
-          <input
-            type="text"
-            required
-            maxLength={28}
-            placeholder="First name"
-            value={childFirst}
-            onChange={(e) => setChildFirst(e.target.value)}
-            className="px-4 py-2 text-sm border border-[#E6D5BE] rounded-full"
-          />
-          <select value={childAge} onChange={(e) => setChildAge(Number(e.target.value))} className="px-3 py-2 text-sm border border-[#E6D5BE] rounded-full">
+          <input type="text" required maxLength={28} placeholder="First name" value={childFirst} onChange={(e) => setChildFirst(e.target.value)} className="px-4 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
+          <select value={childAge} onChange={(e) => setChildAge(Number(e.target.value))} className="px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
             {[3, 4, 5, 6, 7, 8].map((a) => <option key={a} value={a}>Age {a}</option>)}
           </select>
-          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-[#1F8A5B] text-white rounded-full">
+          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-[#2C7F65] text-white rounded-xl">
             <UserPlus className="w-4 h-4" />
             Add
           </button>
         </form>
-        <div className="divide-y divide-[#FDF5EA]">
+        <div className="divide-y divide-[#ECE6DC]">
           {user.children.length === 0 ? (
             <p className="text-sm text-[#526071] py-2">No saved profiles yet.</p>
           ) : (
@@ -398,28 +358,12 @@ export const AccountView: React.FC<AccountViewProps> = ({
         </div>
       </section>
 
-      <section className="bg-white border border-[#F0E6D8] rounded-2xl p-6 space-y-3">
-        <h2 className="font-display text-xl font-bold">Saved name books</h2>
-        {user.books.length === 0 ? (
-          <p className="text-sm text-[#526071]">Build a name book to store its regeneration code here.</p>
-        ) : (
-          <div className="divide-y divide-[#FDF5EA]">
-            {user.books.map((b) => (
-              <div key={b.id} className="py-2.5 flex items-center justify-between text-sm">
-                <span><strong>{b.childName}</strong> (Age {b.age} · {b.theme})</span>
-                <span className="font-mono text-xs text-[#D9466A]">{b.code}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="flex flex-wrap gap-3 pt-2">
-        <button type="button" onClick={exportData} className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-[#E6D5BE] rounded-full hover:bg-[#FFF8EE]">
+      <section className="flex flex-wrap gap-3">
+        <button type="button" onClick={exportData} className="inline-flex items-center gap-2 px-4 py-2 text-sm border border-[#D5CDC0] rounded-xl hover:bg-[#F6F2EA]">
           <Download className="w-4 h-4" />
           Export my data (JSON)
         </button>
-        <button type="button" onClick={deleteAccount} className="inline-flex items-center gap-2 px-4 py-2 text-sm text-[#B91C1C] border border-[#FECACA] rounded-full hover:bg-[#FEF2F2]">
+        <button type="button" onClick={deleteAccount} className="inline-flex items-center gap-2 px-4 py-2 text-sm text-[#B91C1C] border border-[#FECACA] rounded-xl hover:bg-[#FEF2F2]">
           <Trash2 className="w-4 h-4" />
           Delete my account
         </button>
@@ -451,36 +395,27 @@ export const AdminView: React.FC<{ lang: Lang }> = () => {
     e.preventDefault();
     setErr(null);
     const endpoint = needsSetup ? '/api/admin/claim' : '/api/admin/login';
-    const r = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode }),
-    });
-    const d = await r.json();
-    if (!r.ok) {
-      setErr(d.error || 'Access denied.');
-      return;
+    try {
+      const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode }) });
+      const d = await r.json();
+      if (!r.ok) { setErr(d.error || 'Access denied.'); return; }
+      setAdminToken(d.token);
+      loadOverview(d.token);
+    } catch {
+      setErr('Admin panel requires Node.js backend hosting.');
     }
-    setAdminToken(d.token);
-    loadOverview(d.token);
   };
 
   if (!adminToken || !overview) {
     return (
       <div className="max-w-[460px] mx-auto px-4 py-14">
-        <div className="bg-white border border-[#F0E6D8] rounded-2xl p-7 space-y-4">
-          <h1 className="font-display text-2xl font-bold">
-            {needsSetup ? 'Initial admin password setup' : 'BloomTrace Admin'}
-          </h1>
-          <p className="text-sm text-[#526071]">
-            {needsSetup
-              ? 'ADMIN_PASSCODE is unset. Choose an 8+ character password to lock your admin dashboard.'
-              : 'Enter your administrator passcode.'}
-          </p>
+        <div className="soft-card rounded-2xl p-7 space-y-4">
+          <h1 className="font-display text-2xl font-bold">{needsSetup ? 'Initial admin setup' : 'bloomkids.org Admin'}</h1>
+          <p className="text-sm text-[#526071]">Enter your administrator passcode (requires Node.js server mode).</p>
           <form onSubmit={handleSubmit} className="space-y-3">
-            <input type="password" required minLength={8} value={passcode} onChange={(e) => setPasscode(e.target.value)} className="w-full px-4 py-2 border border-[#E6D5BE] rounded-full" />
+            <input type="password" required minLength={8} value={passcode} onChange={(e) => setPasscode(e.target.value)} className="w-full px-4 py-2 border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
             {err && <p className="text-xs text-[#B91C1C]">{err}</p>}
-            <button type="submit" className="w-full py-2.5 text-sm font-semibold text-white bg-[#D9466A] rounded-full">
+            <button type="submit" className="w-full py-2.5 text-sm font-semibold text-white bg-[#6B5BD2] rounded-xl">
               {needsSetup ? 'Set passcode' : 'Sign in'}
             </button>
           </form>
@@ -490,93 +425,31 @@ export const AdminView: React.FC<{ lang: Lang }> = () => {
   }
 
   const funnel = overview.funnel as Record<string, number>;
-  const subscribers = (overview.subscribers || []) as Array<{ id: string; email: string; childAge: number; confirmed: boolean }>;
-  const messages = (overview.messages || []) as Array<{ id: string; name: string; email: string; message: string }>;
-
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 space-y-10">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F0E6D8] pb-4">
-        <h1 className="font-display text-3xl font-bold">Admin Dashboard</h1>
-        <button type="button" onClick={() => setAdminToken(null)} className="text-sm border border-[#E6D5BE] px-4 py-1.5 rounded-full">
-          Lock
-        </button>
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div className="flex items-center justify-between border-b border-[#E6E0D6] pb-4">
+        <h1 className="font-display text-3xl font-bold">Admin Overview</h1>
+        <button type="button" onClick={() => setAdminToken(null)} className="text-sm border border-[#D5CDC0] px-4 py-1.5 rounded-xl">Lock</button>
       </div>
-
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: 'Stripe Revenue', val: `$${Number(overview.revenueEur || 0).toFixed(2)}`, bg: '#E3F8EE', border: '#A8E4C7', color: '#1B8755' },
-          { label: 'Parent Accounts', val: String(overview.userCount || 0), bg: '#E4F5FF', border: '#A6DCF9', color: '#0F7CB8' },
-          { label: 'Newsletter Subscribers', val: `${overview.confirmedSubscriberCount || 0} / ${overview.subscriberCount || 0}`, bg: '#F1EBFF', border: '#D0BDF9', color: '#6E48B8' },
-          { label: 'PDF Downloads', val: String(funnel.download || 0), bg: '#FFF6D6', border: '#F6D982', color: '#A86B00' },
-        ].map((k) => (
-          <div key={k.label} className="rounded-2xl p-5 border-2 shadow-sm" style={{ backgroundColor: k.bg, borderColor: k.border }}>
-            <div className="text-xs font-semibold" style={{ color: k.color }}>{k.label}</div>
-            <div className="font-display text-2xl font-bold mt-1 tabular-nums text-[#1E293B]">{k.val}</div>
-          </div>
-        ))}
+        <div className="soft-card rounded-2xl p-5"><div className="text-xs text-[#526071]">PDF Downloads</div><div className="font-display text-2xl font-bold mt-1">{String(funnel.download || 0)}</div></div>
+        <div className="soft-card rounded-2xl p-5"><div className="text-xs text-[#526071]">Parent Accounts</div><div className="font-display text-2xl font-bold mt-1">{String(overview.userCount || 0)}</div></div>
+        <div className="soft-card rounded-2xl p-5"><div className="text-xs text-[#526071]">Subscribers</div><div className="font-display text-2xl font-bold mt-1">{String(overview.subscriberCount || 0)}</div></div>
+        <div className="soft-card rounded-2xl p-5"><div className="text-xs text-[#526071]">Revenue</div><div className="font-display text-2xl font-bold mt-1">${Number(overview.revenueEur || 0).toFixed(2)}</div></div>
       </div>
-
-      <section className="bg-white border border-[#F0E6D8] rounded-2xl p-6 space-y-2 text-sm">
-        <h2 className="font-display text-xl font-bold mb-2">External Integrations</h2>
-        <p>Stripe Checkout: <strong>{overview.stripeConfigured ? 'Active' : 'Waiting for STRIPE_SECRET_KEY'}</strong></p>
-        <p>Transactional Email (Resend): <strong>{overview.emailConfigured ? 'Active' : 'Waiting for RESEND_API_KEY'}</strong></p>
-      </section>
-
-      <section className="bg-white border border-[#F0E6D8] rounded-2xl p-6 overflow-x-auto">
-        <h2 className="font-display text-xl font-bold mb-3">SEO Keyword Map</h2>
+      <section className="soft-card rounded-2xl p-6 overflow-x-auto">
+        <h2 className="font-display text-xl font-bold mb-3">SEO Target Keyword Map</h2>
         <table className="w-full text-sm text-left">
-          <thead className="border-b border-[#F0E6D8] text-[#526071]">
-            <tr>
-              <th className="py-2 pr-4">Type</th>
-              <th className="py-2 pr-4">Target Keyword</th>
-              <th className="py-2">URL</th>
-            </tr>
+          <thead className="border-b border-[#E6E0D6] text-[#526071]">
+            <tr><th className="py-2 pr-4">Type</th><th className="py-2 pr-4">Target Keyword</th><th className="py-2">URL</th></tr>
           </thead>
-          <tbody className="divide-y divide-[#FDF5EA]">
+          <tbody className="divide-y divide-[#ECE6DC]">
             {KEYWORD_MAP_SUMMARY.map((k, i) => (
-              <tr key={i}>
-                <td className="py-2 pr-4 text-[#526071]">{k.type}</td>
-                <td className="py-2 pr-4 font-medium">{k.en}</td>
-                <td className="py-2 font-mono text-xs text-[#1680B2]">{k.page}</td>
-              </tr>
+              <tr key={i}><td className="py-2 pr-4 text-[#526071]">{k.type}</td><td className="py-2 pr-4 font-medium">{k.en}</td><td className="py-2 font-mono text-xs text-[#2F7DA5]">{k.page}</td></tr>
             ))}
           </tbody>
         </table>
       </section>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <section className="bg-white border border-[#F0E6D8] rounded-2xl p-6">
-          <h2 className="font-display text-xl font-bold mb-3">Recent Newsletter Subscribers</h2>
-          {subscribers.length === 0 ? (
-            <p className="text-sm text-[#526071]">No subscribers yet.</p>
-          ) : (
-            <ul className="divide-y divide-[#FDF5EA] text-sm">
-              {subscribers.map((s) => (
-                <li key={s.id} className="py-2 flex justify-between">
-                  <span>{s.email} (Age {s.childAge})</span>
-                  <span className="text-xs text-[#526071]">{s.confirmed ? 'Confirmed' : 'Pending'}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="bg-white border border-[#F0E6D8] rounded-2xl p-6">
-          <h2 className="font-display text-xl font-bold mb-3">Contact Messages</h2>
-          {messages.length === 0 ? (
-            <p className="text-sm text-[#526071]">No messages yet.</p>
-          ) : (
-            <ul className="divide-y divide-[#FDF5EA] text-sm">
-              {messages.map((m) => (
-                <li key={m.id} className="py-2">
-                  <div className="font-semibold">{m.name} · {m.email}</div>
-                  <div className="text-[#526071] text-xs mt-0.5">{m.message}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
     </div>
   );
 };

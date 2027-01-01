@@ -2,44 +2,68 @@ import React, { useState } from 'react';
 import { SHEETS_CATALOG } from '../data/sheetsCatalog';
 import { LEVEL_ENGLISH_LABELS } from '../lib/i18n';
 import { buildPath, Lang } from '../lib/routes';
+import { SITE_CONFIG } from '../lib/siteConfig';
+
+export type CompliancePageKey =
+  | 'about'
+  | 'contact'
+  | 'faq'
+  | 'privacy'
+  | 'terms'
+  | 'cookie-policy'
+  | 'disclaimer'
+  | 'copyright'
+  | 'legal'
+  | 'not-found';
 
 export const CompliancePages: React.FC<{
   lang: Lang;
-  page: 'about' | 'contact' | 'faq' | 'privacy' | 'terms' | 'legal' | 'not-found';
+  page: CompliancePageKey;
   onNavigate: (path: string) => void;
 }> = ({ lang, page, onNavigate }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'sent' | 'static-notice' | 'err'>('idle');
   const [err, setErr] = useState<string | null>(null);
   const [searchQ, setSearchQ] = useState('');
 
   const handleContact = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    const resp = await fetch('/api/contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, message }),
-    });
-    const d = await resp.json();
-    if (!resp.ok) {
-      setErr(d.error || 'Could not send message.');
-      return;
+    const endpoint = SITE_CONFIG.contactEndpoint || '/api/contact';
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, message }),
+      });
+      if (resp.ok) {
+        setStatus('sent');
+        setName('');
+        setEmail('');
+        setMessage('');
+        return;
+      }
+      if (resp.status === 404 || resp.status === 405) {
+        setStatus('static-notice');
+        return;
+      }
+      const d = await resp.json().catch(() => ({}));
+      setStatus('err');
+      setErr(d.error || 'Unable to send message right now.');
+    } catch {
+      setStatus('static-notice');
     }
-    setSent(true);
-    setName('');
-    setEmail('');
-    setMessage('');
   };
 
   if (page === 'not-found') {
     return (
-      <div className="max-w-[760px] mx-auto px-4 py-16 text-center space-y-6">
-        <h1 className="font-display text-4xl font-bold text-[#1E293B]">Page not found</h1>
+      <div className="max-w-[720px] mx-auto px-4 py-20 text-center space-y-6">
+        <p className="text-sm font-semibold text-[#6B5BD2]">404 — Page not found</p>
+        <h1 className="font-display text-4xl font-bold text-[#1F2937]">We couldn’t find that page</h1>
         <p className="text-base text-[#526071]">
-          Search for a worksheet or explore our most popular free garden printables.
+          Try searching our free printable library or jump straight to a popular generator.
         </p>
         <form
           onSubmit={(e) => {
@@ -52,10 +76,10 @@ export const CompliancePages: React.FC<{
             type="search"
             value={searchQ}
             onChange={(e) => setSearchQ(e.target.value)}
-            placeholder="Name, flower, maze, math..."
-            className="flex-1 px-4 py-2.5 text-sm border border-[#E6D5BE] rounded-full bg-white"
+            placeholder="Name, alphabet, numbers, shapes..."
+            className="flex-1 px-4 py-2.5 text-sm border border-[#D5CDC0] rounded-xl bg-white"
           />
-          <button type="submit" className="px-5 py-2.5 text-sm font-semibold bg-[#D9466A] text-white rounded-full">
+          <button type="submit" className="px-5 py-2.5 text-sm font-semibold bg-[#6B5BD2] text-white rounded-xl">
             Search
           </button>
         </form>
@@ -68,10 +92,10 @@ export const CompliancePages: React.FC<{
                 e.preventDefault();
                 onNavigate(buildPath(lang, 'sheet-detail', s.slugEn));
               }}
-              className="bg-white border border-[#F0E6D8] rounded-2xl p-4 hover:border-[#D9466A]"
+              className="soft-card soft-card-hover rounded-xl p-4"
             >
               <div className="text-xs text-[#526071]">{LEVEL_ENGLISH_LABELS[s.level]}</div>
-              <div className="font-semibold text-sm mt-1">{s.titleEn}</div>
+              <div className="font-semibold text-sm text-[#1F2937] mt-1">{s.titleEn}</div>
             </a>
           ))}
         </div>
@@ -81,31 +105,45 @@ export const CompliancePages: React.FC<{
 
   if (page === 'contact') {
     return (
-      <div className="max-w-[680px] mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <h1 className="font-display text-3xl font-bold">Contact</h1>
-        <p className="text-base text-[#526071]">
-          Questions about a worksheet, refunds, or classroom licenses? Reach us at hello@bloomtrace.com or via the form below.
-        </p>
-        {sent ? (
-          <div className="p-5 bg-[#EFFBF5] border border-[#BBF7D0] rounded-2xl text-sm text-[#166534]">
-            Thank you! Your message has been received.
+      <div className="max-w-[700px] mx-auto px-4 sm:px-6 py-14 space-y-6">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2]">Contact</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937]">Get in touch with bloomkids.org</h1>
+          <p className="text-base text-[#526071] leading-relaxed">
+            Questions about printable worksheets, classroom printing, feedback, or digital learning packs? Email us at{' '}
+            <a href={`mailto:${SITE_CONFIG.contactEmail}`} className="text-[#2F7DA5] underline font-medium">
+              {SITE_CONFIG.contactEmail}
+            </a>{' '}
+            or use the message form below.
+          </p>
+        </div>
+
+        {status === 'sent' ? (
+          <div className="p-5 bg-[#ECF6F2] border border-[#C9E6DC] rounded-2xl text-sm text-[#1F2937]">
+            Thank you for reaching out. Your message has been received.
           </div>
         ) : (
-          <form onSubmit={handleContact} className="bg-white border border-[#F0E6D8] rounded-2xl p-6 space-y-4 shadow-sm">
+          <form onSubmit={handleContact} className="soft-card rounded-2xl p-6 sm:p-8 space-y-4">
+            {status === 'static-notice' && (
+              <div className="p-4 rounded-xl bg-[#FBF6E8] border border-[#EBDEC0] text-sm text-[#374151]">
+                This static preview does not have a live form endpoint connected yet. Please email{' '}
+                <strong>{SITE_CONFIG.contactEmail}</strong> directly, or configure <code>VITE_CONTACT_ENDPOINT</code> when deploying.
+              </div>
+            )}
             <div>
-              <label className="block text-sm font-medium mb-1">Your name</label>
-              <input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2 border border-[#E6D5BE] rounded-xl" />
+              <label htmlFor="contact-name" className="block text-sm font-medium text-[#1F2937] mb-1">Your name</label>
+              <input id="contact-name" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Email</label>
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2 border border-[#E6D5BE] rounded-xl" />
+              <label htmlFor="contact-email" className="block text-sm font-medium text-[#1F2937] mb-1">Email address</label>
+              <input id="contact-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2.5 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Message</label>
-              <textarea required minLength={10} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full px-4 py-2 border border-[#E6D5BE] rounded-xl" />
+              <label htmlFor="contact-msg" className="block text-sm font-medium text-[#1F2937] mb-1">Message</label>
+              <textarea id="contact-msg" required minLength={10} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full px-4 py-2.5 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]" />
             </div>
             {err && <p className="text-xs text-[#B91C1C]">{err}</p>}
-            <button type="submit" className="px-5 py-2.5 text-sm font-semibold text-white bg-[#D9466A] rounded-full">
+            <button type="submit" className="px-6 py-2.5 text-sm font-semibold text-white bg-[#6B5BD2] rounded-xl hover:bg-[#5848BC] transition-colors">
               Send message
             </button>
           </form>
@@ -114,79 +152,195 @@ export const CompliancePages: React.FC<{
     );
   }
 
-  const contentMap: Record<'about' | 'faq' | 'privacy' | 'terms' | 'legal', { title: string; body: string[] }> = {
+  const docs: Record<Exclude<CompliancePageKey, 'contact' | 'not-found'>, { eyebrow: string; title: string; updated?: string; sections: Array<{ heading: string; body: string }> }> = {
     about: {
-      title: 'About BloomTrace & our authors',
-      body: [
-        'BloomTrace was founded by Naveed Afzal to give parents and teachers joyful, flower-and-butterfly printable worksheets that remain 100% ad-free and respectful of children’s privacy.',
-        'Every worksheet progression is reviewed by early-years educators referencing official preschool and primary school frameworks. We never make medical or diagnostic claims—every child blossoms at their own pace.',
-        'Our smiling daisy and butterfly mascots, flower coloring art, and SVG worksheet templates are original creations. All bundled fonts carry open commercial and print licenses.',
+      eyebrow: 'About bloomkids.org',
+      title: 'Little Steps. Beautiful Learning.',
+      sections: [
+        {
+          heading: 'Our mission',
+          body: 'bloomkids.org helps parents, preschool teachers, kindergarten educators, and homeschooling families create calm, personalised printable worksheets in seconds—without visual clutter, forced sign-ups, or complicated software.',
+        },
+        {
+          heading: 'How our tools are built',
+          body: 'Every worksheet generator runs directly inside your web browser. When you enter a child’s name, words, or sentences, the preview and downloadable PDF are created locally on your device in both US Letter and A4 formats.',
+        },
+        {
+          heading: 'Honest, family-first standards',
+          body: 'We publish clear early-learning guidance written for adults to use alongside printed paper. We do not invent endorsements, fake ratings, or medical claims—every child learns and grows at their own pace.',
+        },
       ],
     },
     faq: {
+      eyebrow: 'Help Centre',
       title: 'Frequently Asked Questions',
-      body: [
-        'Are children’s names sent to a server? No. All free generators create previews and vector PDFs directly inside your browser.',
-        'Do I need an account for the 120 free worksheets? No account is required.',
-        'Can I print in black and white? Yes, every sheet includes a one-click B/W ink-saving toggle.',
-        'Can teachers generate sheets for a full class? Yes—batch up to 60 students into a single PDF file.',
+      sections: [
+        {
+          heading: 'Are the free worksheet generators really free?',
+          body: 'Yes. All core generators—Name Tracing, First & Last Name, Alphabet, Numbers, Shapes, Colours, Words, Handwriting Sentences, Math, Logic Puzzles, and the 120-sheet library—are free with no account required.',
+        },
+        {
+          heading: 'Are children’s names stored on a server?',
+          body: 'No. Names, custom words, and sentences entered into the free generators stay strictly inside your own browser to build your preview and PDF file.',
+        },
+        {
+          heading: 'Do bloomkids.org worksheets print properly in my country?',
+          body: 'Yes. Every generator supports both US Letter (8.5 × 11 in, ideal for the US and Canada) and A4 (210 × 297 mm, ideal for the UK, Australia, and international printers).',
+        },
+        {
+          heading: 'Can teachers print for a classroom?',
+          body: 'Yes. You may print free worksheets for your own students, and the Name Tracing Generator supports batching up to 60 student names into a single downloadable PDF.',
+        },
+        {
+          heading: 'Can I save ink when printing?',
+          body: 'Every worksheet includes a Black & White ink-saver mode that removes coloured fills while keeping lines crisp and readable.',
+        },
       ],
     },
     privacy: {
-      title: 'Privacy Policy (GDPR-K / COPPA-aware)',
-      body: [
-        'Data minimization: adults use the website; children use printed paper. We do not offer child accounts, chat, comments, or photo uploads.',
-        'Browser-local free tools: names typed into free generators are rendered locally in your browser.',
-        'Optional parent accounts store only the parent email and optional child first name + age (3–8). Export or delete all data anytime from your Account page.',
-        'Zero behavioral advertising or third-party child tracking.',
+      eyebrow: 'Privacy',
+      title: 'Privacy Policy',
+      updated: SITE_CONFIG.lastPolicyUpdate,
+      sections: [
+        {
+          heading: 'Adult-facing platform & data minimisation',
+          body: 'bloomkids.org is designed for parents, guardians, and educators to prepare printable activities on paper. We do not offer child accounts, public user profiles, chat features, or photo uploads.',
+        },
+        {
+          heading: 'Browser-local worksheet personalisation',
+          body: 'Text typed into free generators (such as a child’s first name, custom words, or sentences) is processed locally in your browser to render previews and generate PDF downloads. Your last typed name and font preference may be saved in your browser’s localStorage strictly for your convenience.',
+        },
+        {
+          heading: 'Analytics & optional services',
+          body: 'Google Analytics 4 is only activated if the site operator configures a Measurement ID (VITE_GA4_MEASUREMENT_ID). If you contact us or subscribe to an optional newsletter endpoint, your email address is used solely to reply or send requested updates.',
+        },
+        {
+          heading: 'Your choices & contact',
+          body: `You may clear local browser storage anytime via your browser settings. For privacy questions, contact ${SITE_CONFIG.contactEmail}.`,
+        },
       ],
     },
     terms: {
-      title: 'Terms of Service & Refund Policy',
-      body: [
-        'Transparent pricing: one-time printable packs $5.49–$10.99, Family Premium $5.49/mo ($43.99/yr), Teacher plan $8.99/mo.',
-        'License: print freely for home or your own classroom. Reselling or redistributing PDF files is prohibited.',
-        'Refunds: 14-day refund request window via hello@bloomtrace.com.',
-        'Payments are processed securely via Stripe when enabled. No card details ever touch our servers.',
+      eyebrow: 'Terms',
+      title: 'Terms & Conditions',
+      updated: SITE_CONFIG.lastPolicyUpdate,
+      sections: [
+        {
+          heading: 'Permitted use',
+          body: 'You are welcome to generate, download, and print bloomkids.org free worksheets for personal home use, homeschooling, or your own classroom.',
+        },
+        {
+          heading: 'Restrictions',
+          body: 'You may not resell, redistribute, sublicense, claim ownership of, or upload bloomkids.org PDF files or source templates to competing marketplaces.',
+        },
+        {
+          heading: 'Optional digital products',
+          body: 'Paid printable learning packs are delivered through third-party checkout providers configured by the publisher (such as Gumroad or Stripe). Exact terms, taxes, and receipt delivery are handled by that checkout provider.',
+        },
+        {
+          heading: 'Service updates',
+          body: 'We may refine generators, add new templates, or update these terms periodically. Continued use of the website indicates acceptance of the latest published terms.',
+        },
+      ],
+    },
+    'cookie-policy': {
+      eyebrow: 'Cookies',
+      title: 'Cookie Policy',
+      updated: SITE_CONFIG.lastPolicyUpdate,
+      sections: [
+        {
+          heading: 'Essential browser storage',
+          body: 'bloomkids.org uses lightweight localStorage entries only to remember optional conveniences on your device, such as your dyslexia-friendly font toggle and the name you typed into the worksheet preview.',
+        },
+        {
+          heading: 'Optional analytics',
+          body: 'When enabled by the site administrator, anonymous aggregate analytics (such as Google Analytics 4 with IP anonymisation) may be used to understand which worksheet pages are most helpful.',
+        },
+        {
+          heading: 'Future advertising disclosure',
+          body: 'If non-intrusive display advertising (such as Google AdSense) is introduced in the future, this policy will be updated with full consent controls before any advertising cookies load.',
+        },
+        {
+          heading: 'Managing cookies',
+          body: 'You can block or delete cookies and site storage anytime directly inside your web browser settings.',
+        },
+      ],
+    },
+    disclaimer: {
+      eyebrow: 'Disclaimer',
+      title: 'Educational Disclaimer',
+      updated: SITE_CONFIG.lastPolicyUpdate,
+      sections: [
+        {
+          heading: 'General educational guidance only',
+          body: 'All worksheets, age-range groupings (ages 2–8), and blog articles on bloomkids.org offer general early-learning practice and ideas for parents and educators.',
+        },
+        {
+          heading: 'Not medical or clinical advice',
+          body: 'bloomkids.org materials are never intended as medical, psychological, occupational therapy, or developmental diagnostic advice. Every child develops at their own pace.',
+        },
+        {
+          heading: 'Adult supervision',
+          body: 'Please supervise young children during cutting, gluing, and colouring activities using age-appropriate safety tools.',
+        },
+      ],
+    },
+    copyright: {
+      eyebrow: 'Copyright & IP',
+      title: 'Copyright & Intellectual Property Notice',
+      updated: SITE_CONFIG.lastPolicyUpdate,
+      sections: [
+        {
+          heading: 'Original content',
+          body: `© ${SITE_CONFIG.copyrightYear} bloomkids.org. All original worksheet generators, layout templates, copy, and visual designs are protected by copyright.`,
+        },
+        {
+          heading: 'Typography & libraries',
+          body: 'bloomkids.org uses open-licensed web fonts (Plus Jakarta Sans, Bricolage Grotesque, Lexend, Playwrite FR Moderne, and JetBrains Mono) alongside open-source rendering libraries such as jsPDF.',
+        },
+        {
+          heading: 'Permissions',
+          body: `For licensing requests or copyright inquiries, please email ${SITE_CONFIG.contactEmail}.`,
+        },
       ],
     },
     legal: {
-      title: 'Legal Notice',
-      body: [
-        'Publisher: BloomTrace — Managing editor: Naveed Afzal.',
-        'Contact: hello@bloomtrace.com.',
-        'Intellectual property: all original worksheets, vector templates, flower and butterfly illustrations are original works.',
-        'Security: served over HTTPS with strict privacy-by-design defaults.',
+      eyebrow: 'Legal Notice',
+      title: 'Publisher & Legal Information',
+      updated: SITE_CONFIG.lastPolicyUpdate,
+      sections: [
+        {
+          heading: 'Publisher',
+          body: 'bloomkids.org — Independent educational worksheet platform.',
+        },
+        {
+          heading: 'Contact',
+          body: `Email: ${SITE_CONFIG.contactEmail}`,
+        },
+        {
+          heading: 'Policies',
+          body: 'Please also review our Privacy Policy, Terms & Conditions, Cookie Policy, Disclaimer, and Copyright Notice linked in the footer.',
+        },
       ],
     },
   };
 
-  const doc = contentMap[page];
-  const cardTones = [
-    { bg: '#E4F5FF', border: '#A6DCF9' },
-    { bg: '#E3F8EE', border: '#A8E4C7' },
-    { bg: '#F1EBFF', border: '#D0BDF9' },
-    { bg: '#FFEBF0', border: '#F8C1D1' },
-  ];
+  const doc = docs[page];
   return (
-    <div className="band-trust min-h-[calc(100vh-4rem)] py-12">
-      <article className="max-w-[820px] mx-auto px-4 sm:px-6 space-y-6">
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0F7CB8]">{doc.title}</h1>
-        <div className="space-y-4 text-base text-[#1E293B] leading-relaxed">
-          {doc.body.map((p, i) => {
-            const tone = cardTones[i % cardTones.length];
-            return (
-              <p
-                key={i}
-                className="p-5 rounded-2xl border-2 shadow-sm"
-                style={{ backgroundColor: tone.bg, borderColor: tone.border }}
-              >
-                {p}
-              </p>
-            );
-          })}
-        </div>
-      </article>
+    <div className="max-w-[820px] mx-auto px-4 sm:px-6 py-14 space-y-8">
+      <div className="space-y-2 pb-6 border-b border-[#E6E0D6]">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2]">{doc.eyebrow}</p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937]">{doc.title}</h1>
+        {doc.updated && <p className="text-xs text-[#526071]">Last updated: {doc.updated}</p>}
+      </div>
+      <div className="space-y-6">
+        {doc.sections.map((s) => (
+          <section key={s.heading} className="soft-card rounded-2xl p-6 space-y-2">
+            <h2 className="font-display text-xl font-bold text-[#1F2937]">{s.heading}</h2>
+            <p className="text-sm sm:text-base text-[#374151] leading-relaxed">{s.body}</p>
+          </section>
+        ))}
+      </div>
     </div>
   );
 };

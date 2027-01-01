@@ -16,14 +16,25 @@ export function hashString(str: string): number {
   return h >>> 0;
 }
 
-// Sanitize child name while preserving French accents, hyphens, apostrophes, and spaces
+// Sanitize child name while preserving accents, hyphens, apostrophes, and spaces
 export function sanitizeChildName(raw: string): string {
-  const cleaned = raw
+  return raw
     .replace(/[<>{}[\]\\\/^~`|]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 28);
-  return cleaned;
+    .slice(0, 42);
+}
+
+export function applyCaseMode(text: string, mode: 'title' | 'upper' | 'lower' | 'original'): string {
+  if (mode === 'upper') return text.toUpperCase();
+  if (mode === 'lower') return text.toLowerCase();
+  if (mode === 'title') {
+    return text
+      .split(' ')
+      .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : ''))
+      .join(' ');
+  }
+  return text;
 }
 
 export function parseClassList(raw: string): string[] {
@@ -34,7 +45,98 @@ export function parseClassList(raw: string): string[] {
     .slice(0, 60);
 }
 
-// Generate deterministic maze with exact guaranteed solution path via DFS
+export function parseWordList(raw: string): string[] {
+  return raw
+    .split(/[\n,;]+/)
+    .map((w) => w.replace(/[<>{}[\]\\\/^~`|]/g, '').trim().slice(0, 26))
+    .filter((w) => w.length > 0)
+    .slice(0, 8);
+}
+
+// All 12 original bloomkids.org themes
+export interface ThemeMeta {
+  id: string;
+  label: string;
+  accent: string;
+  tint: string;
+  border: string;
+  description: string;
+  badgeText: string;
+  rgb: [number, number, number];
+}
+
+export const WORKSHEET_THEMES: ThemeMeta[] = [
+  { id: 'animals', label: 'Animals', accent: '#2C7F65', tint: '#ECF6F2', border: '#C9E6DC', description: 'Friendly woodland and safari favourites for curious early learners.', badgeText: 'Animals', rgb: [44, 127, 101] },
+  { id: 'dinosaurs', label: 'Dinosaurs', accent: '#3F7D58', tint: '#EEF6F0', border: '#C9E2D1', description: 'Gentle leafy footprints and prehistoric shapes for tracing fans.', badgeText: 'Dinosaurs', rgb: [63, 125, 88] },
+  { id: 'space', label: 'Space', accent: '#4C5DA6', tint: '#EEF1FA', border: '#CFD6EE', description: 'Calm stars, crescent moons, and planets for young explorers.', badgeText: 'Space', rgb: [76, 93, 166] },
+  { id: 'ocean', label: 'Ocean', accent: '#2F7DA5', tint: '#EDF5FA', border: '#CDE2EE', description: 'Soft waves, shells, and bubbles for peaceful tracing practice.', badgeText: 'Ocean', rgb: [47, 125, 165] },
+  { id: 'flowers', label: 'Flowers', accent: '#B85374', tint: '#FBF0F4', border: '#EDD0DA', description: 'Delicate blossoms, petals, and soft garden borders.', badgeText: 'Flowers', rgb: [184, 83, 116] },
+  { id: 'vehicles', label: 'Vehicles', accent: '#3A6EA5', tint: '#EEF4FA', border: '#CCDCEE', description: 'Simple clouds, tracks, and roads with friendly geometric vehicles.', badgeText: 'Vehicles', rgb: [58, 110, 165] },
+  { id: 'farm', label: 'Farm', accent: '#B86E34', tint: '#FCF3EC', border: '#EED9C7', description: 'Warm barn fields, suns, and counting rows for everyday learning.', badgeText: 'Farm', rgb: [184, 110, 52] },
+  { id: 'nature', label: 'Nature', accent: '#3E7B59', tint: '#EFF6F2', border: '#CDE3D6', description: 'Leaves, acorns, and soft botanical motifs for calm focus.', badgeText: 'Nature', rgb: [62, 123, 89] },
+  { id: 'princess-fantasy', label: 'Princess & Fantasy', accent: '#6B5BD2', tint: '#F3F1FC', border: '#DCD6F7', description: 'Sparkling stars, crowns, and pastel storybook frames.', badgeText: 'Fantasy', rgb: [107, 91, 210] },
+  { id: 'seasonal', label: 'Seasonal', accent: '#A87A18', tint: '#FBF6E8', border: '#EBDEC0', description: 'Raindrops, sunshine, falling leaves, and winter snowflakes.', badgeText: 'Seasonal', rgb: [168, 122, 24] },
+  { id: 'christmas', label: 'Christmas', accent: '#B04A4A', tint: '#FBF1F1', border: '#EBD0D0', description: 'Gentle pine trees, stars, and festive winter outlines to colour.', badgeText: 'Christmas', rgb: [176, 74, 74] },
+  { id: 'halloween', label: 'Halloween', accent: '#C26846', tint: '#FCF2ED', border: '#F0D7CB', description: 'Friendly smiling pumpkins, moons, and autumn swirls — never scary.', badgeText: 'Halloween', rgb: [194, 104, 70] },
+];
+
+export function getThemeMeta(themeId?: string): ThemeMeta {
+  return WORKSHEET_THEMES.find((t) => t.id === themeId) || WORKSHEET_THEMES[4];
+}
+
+// Shape tracing catalog
+export interface ShapeItem {
+  id: 'circle' | 'square' | 'triangle' | 'rectangle' | 'star' | 'heart' | 'oval';
+  label: string;
+  sides: string;
+  tip: string;
+}
+
+export const SHAPE_CATALOG: ShapeItem[] = [
+  { id: 'circle', label: 'Circle', sides: 'Round · 0 corners', tip: 'Start at the top and curve smoothly all the way back.' },
+  { id: 'square', label: 'Square', sides: '4 equal sides', tip: 'All four sides are the exact same length.' },
+  { id: 'triangle', label: 'Triangle', sides: '3 sides · 3 corners', tip: 'Slide down both sides from the top point, then close the base.' },
+  { id: 'rectangle', label: 'Rectangle', sides: '4 sides · 2 long, 2 short', tip: 'Two sides stretch long, and two sides stay short.' },
+  { id: 'star', label: 'Star', sides: '5 points', tip: 'Trace slowly around each corner point.' },
+  { id: 'heart', label: 'Heart', sides: 'Curved symmetry', tip: 'Two gentle bumps meet neatly at the bottom point.' },
+  { id: 'oval', label: 'Oval', sides: 'Long round curve', tip: 'Like a gentle stretched circle or egg shape.' },
+];
+
+// Colour learning catalog
+export interface ColourItem {
+  id: string;
+  label: string;
+  hex: string;
+  rgb: [number, number, number];
+  objectHint: string;
+}
+
+export const COLOUR_CATALOG: ColourItem[] = [
+  { id: 'red', label: 'Red', hex: '#D9534F', rgb: [217, 83, 79], objectHint: 'Apple' },
+  { id: 'blue', label: 'Blue', hex: '#3B82B6', rgb: [59, 130, 182], objectHint: 'Sky' },
+  { id: 'yellow', label: 'Yellow', hex: '#E5B22A', rgb: [229, 178, 42], objectHint: 'Sun' },
+  { id: 'green', label: 'Green', hex: '#3D9970', rgb: [61, 153, 112], objectHint: 'Leaf' },
+  { id: 'orange', label: 'Orange', hex: '#E07A3D', rgb: [224, 122, 61], objectHint: 'Carrot' },
+  { id: 'purple', label: 'Purple', hex: '#7D63C9', rgb: [125, 99, 201], objectHint: 'Grape' },
+  { id: 'pink', label: 'Pink', hex: '#D67093', rgb: [214, 112, 147], objectHint: 'Blossom' },
+  { id: 'brown', label: 'Brown', hex: '#8F6B4E', rgb: [143, 107, 78], objectHint: 'Acorn' },
+];
+
+export const WORD_PRESETS: Record<string, { label: string; words: string[] }> = {
+  family: { label: 'Family words', words: ['Mom', 'Dad', 'Love', 'Home', 'Kind', 'Play'] },
+  sight: { label: 'First sight words', words: ['the', 'and', 'you', 'can', 'see', 'look'] },
+  nature: { label: 'Garden & nature', words: ['sun', 'leaf', 'rain', 'seed', 'tree', 'bloom'] },
+  animals: { label: 'Simple animals', words: ['cat', 'dog', 'fox', 'bee', 'owl', 'duck'] },
+};
+
+export const SENTENCE_PRESETS: string[] = [
+  'I can try my best today.',
+  'Little steps lead to big smiles.',
+  'The sun shines on the garden.',
+  'I love reading books with my family.',
+];
+
+// Deterministic maze with guaranteed solution path
 export interface MazeData {
   size: number;
   cells: Array<{ n: boolean; e: boolean; s: boolean; w: boolean }>;
@@ -71,11 +173,9 @@ export function generateMaze(size: number, seed: number): MazeData {
     }
   }
 
-  // Open start/finish
   cells[0].w = false;
   cells[total - 1].e = false;
 
-  // BFS shortest path from (0,0) to (clamped-1, clamped-1)
   const queue: Array<[number, number]> = [[0, 0]];
   const parent = new Map<string, string | null>();
   parent.set('0,0', null);
@@ -111,7 +211,6 @@ export function generateMaze(size: number, seed: number): MazeData {
   return { size: clamped, cells, solutionPath };
 }
 
-// Valid Kid Sudoku 4x4 or 6x6 with guaranteed unique-ready base & solution
 export interface SudokuData {
   size: 4 | 6;
   puzzle: number[][];
@@ -160,7 +259,6 @@ export function generateKidSudoku(size: 4 | 6, seed: number): SudokuData {
   return { size, puzzle, solution };
 }
 
-// Generate G3 Maths problems by school level
 export interface MathProblem {
   prompt: string;
   answer: string;
@@ -187,13 +285,7 @@ export function generateMathProblems(
       const a = 1 + Math.floor(rng() * Math.min(8, Math.max(3, numberMax)));
       let b = 1 + Math.floor(rng() * Math.min(8, Math.max(3, numberMax)));
       if (a === b) b = Math.min(9, b + 1);
-      probs.push({
-        prompt: `${a} ? ${b}`,
-        answer: a > b ? '>' : '<',
-        visualCountA: a,
-        visualCountB: b,
-        operator: 'compare',
-      });
+      probs.push({ prompt: `${a} ? ${b}`, answer: a > b ? '>' : '<', visualCountA: a, visualCountB: b, operator: 'compare' });
     } else if (mode === 'add10') {
       const a = 1 + Math.floor(rng() * 5);
       const b = 1 + Math.floor(rng() * (10 - a));
@@ -235,7 +327,6 @@ export function generateMathProblems(
   return probs;
 }
 
-// Generate unplugged coding arrow sequence
 export interface CodingChallenge {
   gridSize: number;
   start: [number, number];
@@ -279,7 +370,6 @@ export function generateCodingChallenge(gridSize: number, seed: number): CodingC
   return { gridSize: size, start, goal: [cx, cy], arrows, obstacles };
 }
 
-// Book code encoder/decoder so families can regenerate exact Personalized Name Book
 export function encodeBookCode(name: string, theme: string, age: number, cursive: boolean): string {
   const seed = hashString(`${name.toLowerCase()}|${theme}|${age}|${cursive ? 'C' : 'S'}`);
   return `BT-${theme.slice(0, 2).toUpperCase()}${age}${cursive ? 'C' : 'S'}-${seed.toString(36).slice(0, 5).toUpperCase()}`;

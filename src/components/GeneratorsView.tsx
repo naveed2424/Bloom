@@ -1,22 +1,55 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Eye, EyeOff, Printer, RefreshCw, Users } from 'lucide-react';
+import { Check, Download, Eye, EyeOff, ImageDown, Link2, Printer, RefreshCw, Users } from 'lucide-react';
 import { SheetGeneratorType } from '../data/sheetsCatalog';
 import { getCopy } from '../lib/i18n';
 import {
+  CaseMode,
+  DifficultyMode,
+  downloadPinterestPin,
+  exportColoursPdf,
+  exportHandwritingSentencesPdf,
   exportLettersOrNumbersPdf,
   exportLogicPdf,
   exportMathsPdf,
   exportNameTracingPdf,
   exportPersonalizedBookPdf,
+  exportShapesPdf,
+  exportWordsPdf,
+  TracingStyleMode,
 } from '../lib/pdfExporter';
 import { buildPath, Lang, RouteKey } from '../lib/routes';
-import { encodeBookCode, parseClassList, sanitizeChildName } from '../lib/worksheetEngines';
-import { WorksheetPreview } from './WorksheetPreview';
+import {
+  encodeBookCode,
+  getThemeMeta,
+  parseClassList,
+  parseWordList,
+  sanitizeChildName,
+  SENTENCE_PRESETS,
+  SHAPE_CATALOG,
+  WORD_PRESETS,
+  WORKSHEET_THEMES,
+} from '../lib/worksheetEngines';
+import { ExtendedPreviewType, WorksheetPreview } from './WorksheetPreview';
+
+export type GeneratorMode =
+  | 'gen-name'
+  | 'gen-full-name'
+  | 'gen-letters'
+  | 'gen-numbers'
+  | 'gen-shapes'
+  | 'gen-colours'
+  | 'gen-words'
+  | 'gen-handwriting'
+  | 'gen-maths'
+  | 'gen-mazes'
+  | 'gen-logic'
+  | 'name-book';
 
 interface GeneratorsViewProps {
   lang: Lang;
-  mode: 'gen-name' | 'gen-letters' | 'gen-numbers' | 'gen-maths' | 'gen-mazes' | 'gen-logic' | 'name-book';
+  mode: GeneratorMode;
   initialName: string;
+  initialTheme?: string;
   onNameChange: (name: string) => void;
   onNavigate: (path: string) => void;
   onTrackEvent: (type: 'generate' | 'download' | 'checkout_attempt') => void;
@@ -26,25 +59,21 @@ interface GeneratorsViewProps {
 }
 
 const LOGIC_OPTIONS: Array<{ type: SheetGeneratorType; label: string; skill: string }> = [
-  { type: 'maze', label: 'Butterfly Maze', skill: 'Observation · Ages 4–7' },
-  { type: 'sudoku', label: 'Kid Sudoku', skill: 'Logic · Ages 5–8' },
-  { type: 'coding', label: 'Arrow Coding', skill: 'Direction · Ages 5–8' },
-  { type: 'odd-one-out', label: 'Odd One Out', skill: 'Attention · Ages 3–5' },
-  { type: 'matching', label: 'Matching Pairs', skill: 'Visual match · Ages 3–5' },
-  { type: 'sequencing', label: 'Patterns', skill: 'Sequencing · Ages 4–6' },
-  { type: 'spot-diff', label: 'Spot Difference', skill: 'Focus · Ages 5–7' },
-  { type: 'color-by-number', label: 'Color by Number', skill: 'Reading key · Ages 4–6' },
-  { type: 'name-puzzle', label: 'Name Puzzle', skill: 'Letters · Ages 3–6' },
-  { type: 'symmetry', label: 'Garden Symmetry', skill: 'Geometry · Ages 6–8' },
-  { type: 'memory', label: 'Memory Pairs', skill: 'Memory · Ages 4–7' },
+  { type: 'maze', label: 'Printable Maze', skill: 'Ages 4–7' },
+  { type: 'sudoku', label: 'Kid Sudoku', skill: 'Ages 5–8' },
+  { type: 'coding', label: 'Arrow Coding', skill: 'Ages 5–8' },
+  { type: 'odd-one-out', label: 'Odd One Out', skill: 'Ages 3–5' },
+  { type: 'matching', label: 'Matching Pairs', skill: 'Ages 3–5' },
+  { type: 'symmetry', label: 'Symmetry Grid', skill: 'Ages 6–8' },
+  { type: 'color-by-number', label: 'Colour by Number', skill: 'Ages 4–6' },
+  { type: 'name-puzzle', label: 'Name Puzzle', skill: 'Ages 3–6' },
 ];
-
-const THEMES = ['butterflies', 'flowers', 'garden', 'rainbow', 'animals', 'space', 'dinosaurs', 'pets'] as const;
 
 export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
   lang,
   mode,
   initialName,
+  initialTheme,
   onNameChange,
   onNavigate,
   onTrackEvent,
@@ -53,134 +82,311 @@ export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
   checkoutNotice,
 }) => {
   const c = getCopy(lang);
-
   const [bwMode, setBwMode] = useState(false);
   const [format, setFormat] = useState<'a4' | 'letter'>('letter');
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [showSolution, setShowSolution] = useState(false);
   const [seed, setSeed] = useState(2027);
+  const [copied, setCopied] = useState(false);
 
+  // Name & Full Name options
+  const [lastName, setLastName] = useState('');
+  const [customTitle, setCustomTitle] = useState('');
   const [classListMode, setClassListMode] = useState(false);
-  const [classListRaw, setClassListRaw] = useState('Lily\nNoah\nMaya\nChloe\nOliver\nEmma');
+  const [classListRaw, setClassListRaw] = useState('Olivia\nNoah\nMaya\nChloe\nLiam\nEmma');
   const [cursive, setCursive] = useState(mode === 'name-book');
   const [letterHeightMm, setLetterHeightMm] = useState(12);
-  const [caseMode, setCaseMode] = useState<'title' | 'upper' | 'lower'>('title');
-  const [styleMode, setStyleMode] = useState<'dotted' | 'hollow' | 'grey'>('dotted');
+  const [caseMode, setCaseMode] = useState<CaseMode>('title');
+  const [styleMode, setStyleMode] = useState<TracingStyleMode>('dotted');
+  const [difficulty, setDifficulty] = useState<DifficultyMode>('beginner');
+  const [repetitions, setRepetitions] = useState(3);
   const [showArrows, setShowArrows] = useState(true);
+  const [themeId, setThemeId] = useState<string>(initialTheme || 'flowers');
 
+  // Alphabet & Numbers options
   const [startLetter, setStartLetter] = useState('A');
+  const [letterCaseMode, setLetterCaseMode] = useState<'upper' | 'lower' | 'both'>('both');
+  const [numberStart, setNumberStart] = useState(0);
   const [numberMax, setNumberMax] = useState(10);
 
+  // Shapes & Colours options
+  const [selectedShape, setSelectedShape] = useState<'all' | 'circle' | 'square' | 'triangle' | 'rectangle' | 'star' | 'heart' | 'oval'>('all');
+  const [colourActivity, setColourActivity] = useState<'identify' | 'matching' | 'colouring'>('identify');
+
+  // Words & Handwriting Sentences options
+  const [wordsRaw, setWordsRaw] = useState(WORD_PRESETS.family.words.join('\n'));
+  const [sentencesRaw, setSentencesRaw] = useState(SENTENCE_PRESETS.slice(0, 2).join('\n'));
+
+  // Math & Logic options
   const [mathMode, setMathMode] = useState<'counting' | 'comparing' | 'add10' | 'sub10' | 'complements10' | 'add20' | 'ce1-ops' | 'tables'>('add10');
   const [tableOf, setTableOf] = useState(2);
-
   const [logicType, setLogicType] = useState<SheetGeneratorType>(mode === 'gen-mazes' ? 'maze' : 'sudoku');
   const [gridSize, setGridSize] = useState(mode === 'gen-mazes' ? 7 : 4);
 
+  // Name Book options
   const [bookAge, setBookAge] = useState(5);
-  const [bookTheme, setBookTheme] = useState<string>('butterflies');
   const [bookSavedMsg, setBookSavedMsg] = useState<string | null>(null);
 
   const parsedNames = useMemo(() => parseClassList(classListRaw), [classListRaw]);
-  const bookCode = useMemo(
-    () => encodeBookCode(sanitizeChildName(initialName) || 'Lily', bookTheme, bookAge, cursive),
-    [initialName, bookTheme, bookAge, cursive]
+  const parsedWords = useMemo(() => parseWordList(wordsRaw), [wordsRaw]);
+  const parsedSentences = useMemo(
+    () => sentencesRaw.split('\n').map((s) => s.trim().slice(0, 62)).filter(Boolean).slice(0, 4),
+    [sentencesRaw]
   );
 
-  const toolTabs: Array<{ key: RouteKey; label: string; color: string; tint: string }> = [
-    { key: 'gen-name', label: 'Name Tracing', color: '#0F7CB8', tint: '#E4F5FF' },
-    { key: 'gen-letters', label: 'Letters A–Z', color: '#1B8755', tint: '#E3F8EE' },
-    { key: 'gen-numbers', label: 'Numbers 0–20', color: '#D45B22', tint: '#FFF0E6' },
-    { key: 'gen-maths', label: 'Math', color: '#A86B00', tint: '#FFF6D6' },
-    { key: 'gen-logic', label: 'Logic & Mazes', color: '#6E48B8', tint: '#F1EBFF' },
-    { key: 'name-book', label: 'Name Book', color: '#D9466A', tint: '#FFEBF0' },
+  const combinedName = useMemo(() => {
+    if (mode === 'gen-full-name') {
+      const first = sanitizeChildName(initialName) || 'Olivia';
+      const last = sanitizeChildName(lastName) || 'Parker';
+      return `${first} ${last}`.trim();
+    }
+    if (mode === 'gen-name' && classListMode && parsedNames[0]) return parsedNames[0];
+    return sanitizeChildName(initialName) || 'Olivia';
+  }, [mode, initialName, lastName, classListMode, parsedNames]);
+
+  const theme = getThemeMeta(themeId);
+  const bookCode = useMemo(
+    () => encodeBookCode(sanitizeChildName(initialName) || 'Olivia', theme.id, bookAge, cursive),
+    [initialName, theme.id, bookAge, cursive]
+  );
+
+  const toolTabs: Array<{ key: RouteKey; label: string }> = [
+    { key: 'gen-name', label: 'Name Tracing' },
+    { key: 'gen-full-name', label: 'First & Last' },
+    { key: 'gen-letters', label: 'Alphabet A–Z' },
+    { key: 'gen-numbers', label: 'Numbers' },
+    { key: 'gen-shapes', label: 'Shapes' },
+    { key: 'gen-colours', label: 'Colours' },
+    { key: 'gen-words', label: 'Words' },
+    { key: 'gen-handwriting', label: 'Handwriting' },
+    { key: 'gen-maths', label: 'Math' },
+    { key: 'gen-logic', label: 'Logic & Mazes' },
+    { key: 'name-book', label: 'Name Book' },
   ];
 
-  const activeTabMeta = toolTabs.find((t) => t.key === mode || (mode === 'gen-mazes' && t.key === 'gen-logic')) || toolTabs[0];
+  const pageMeta: Record<GeneratorMode, { title: string; desc: string }> = {
+    'gen-name': {
+      title: 'Smart Name Tracing Generator',
+      desc: 'Personalise with accents, tracing styles, difficulty levels, repetitions, and 12 gentle themes. Batch up to 60 students.',
+    },
+    'gen-full-name': {
+      title: 'First Name & Last Name Practice',
+      desc: 'Help early writers practise proper spacing between their first and last name on clear three-line ruling.',
+    },
+    'gen-letters': {
+      title: 'Alphabet Tracing Generator (A–Z)',
+      desc: 'Choose starting letters, uppercase, lowercase, paired cases, or cursive tracing with clear visual guides.',
+    },
+    'gen-numbers': {
+      title: 'Number Tracing Generator (0–100)',
+      desc: 'Generate clean number recognition and tracing rows from 0–10, 0–20, or expanded ranges up to 100.',
+    },
+    'gen-shapes': {
+      title: 'Shape Tracing Worksheets',
+      desc: 'Practise circle, square, triangle, rectangle, star, heart, and oval outlines for early pencil control.',
+    },
+    'gen-colours': {
+      title: 'Colour Learning Worksheets',
+      desc: 'Create colour identification, matching, or simple black-and-white colouring activity sheets.',
+    },
+    'gen-words': {
+      title: 'Custom Word Tracing Generator',
+      desc: 'Type sight words, family words, or vocabulary lists with adjustable repetitions and fading tracing lines.',
+    },
+    'gen-handwriting': {
+      title: 'Handwriting Sentence Practice',
+      desc: 'Enter custom sentences to generate clean three-line guided copywriting pages with independent writing space.',
+    },
+    'gen-maths': {
+      title: 'Visual Math Worksheet Generator',
+      desc: 'Fresh counting, comparing, addition, subtraction, number bonds, and multiplication sheets with answer keys.',
+    },
+    'gen-mazes': {
+      title: 'Printable Maze Generator',
+      desc: 'Generate fresh easy, medium, or challenge mazes with optional answer-key solutions.',
+    },
+    'gen-logic': {
+      title: 'Logic & Brain Puzzle Generator',
+      desc: 'Kids Sudoku, arrow coding, odd-one-out, matching, symmetry, colour-by-number, and name puzzles.',
+    },
+    'name-book': {
+      title: 'Personalized Name Activity Book',
+      desc: 'Create a printable multi-page PDF booklet with a keepsake cover, tracing pages, letters, and certificate.',
+    },
+  };
 
   const handleDownload = (paper: 'a4' | 'letter') => {
     onTrackEvent('download');
-    if (mode === 'gen-name') {
-      const names = classListMode && parsedNames.length > 0 ? parsedNames : [sanitizeChildName(initialName) || 'Lily'];
-      exportNameTracingPdf({ names, format: paper, orientation, bwMode, lang: 'en', cursive, letterHeightMm, caseMode, showArrows, styleMode });
+    if (mode === 'gen-name' || mode === 'gen-full-name') {
+      const names =
+        mode === 'gen-name' && classListMode && parsedNames.length > 0 ? parsedNames : [combinedName];
+      exportNameTracingPdf({
+        names,
+        customTitle: customTitle.trim() || undefined,
+        format: paper,
+        orientation,
+        bwMode,
+        lang: 'en',
+        cursive,
+        letterHeightMm,
+        caseMode,
+        showArrows,
+        styleMode,
+        repetitions,
+        difficulty,
+        theme: theme.id,
+      });
     } else if (mode === 'gen-letters' || mode === 'gen-numbers') {
       exportLettersOrNumbersPdf({
         kind: mode === 'gen-letters' ? 'letters' : 'numbers',
         startLetter,
+        letterCase: letterCaseMode,
+        numberStart,
         numberMax,
+        repetitions,
         cursive,
-        childName: sanitizeChildName(initialName) || 'Lily',
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        format: paper,
+        bwMode,
+        lang: 'en',
+        theme: theme.id,
+      });
+    } else if (mode === 'gen-shapes') {
+      exportShapesPdf({
+        selectedShape,
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        format: paper,
+        bwMode,
+        theme: theme.id,
+      });
+    } else if (mode === 'gen-colours') {
+      exportColoursPdf({
+        activity: colourActivity,
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        format: paper,
+        bwMode,
+      });
+    } else if (mode === 'gen-words') {
+      exportWordsPdf({
+        words: parsedWords,
+        repetitions,
+        styleMode,
+        cursive,
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        format: paper,
+        bwMode,
+        theme: theme.id,
+      });
+    } else if (mode === 'gen-handwriting') {
+      exportHandwritingSentencesPdf({
+        sentences: parsedSentences,
+        cursive,
+        styleMode,
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        format: paper,
+        bwMode,
+        theme: theme.id,
+      });
+    } else if (mode === 'gen-maths') {
+      exportMathsPdf({
+        mode: mathMode,
+        tableOf,
+        seed,
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        includeKey: true,
         format: paper,
         bwMode,
         lang: 'en',
       });
-    } else if (mode === 'gen-maths') {
-      exportMathsPdf({ mode: mathMode, tableOf, seed, childName: sanitizeChildName(initialName) || 'Lily', includeKey: true, format: paper, bwMode, lang: 'en' });
     } else if (mode === 'gen-mazes' || mode === 'gen-logic') {
       const exportKind = logicType === 'sudoku' ? 'sudoku' : logicType === 'coding' ? 'coding' : 'maze';
-      exportLogicPdf({ type: exportKind, gridSize, seed, childName: sanitizeChildName(initialName) || 'Lily', includeKey: true, format: paper, bwMode, lang: 'en' });
+      exportLogicPdf({
+        type: exportKind,
+        gridSize,
+        seed,
+        childName: sanitizeChildName(initialName) || 'Olivia',
+        includeKey: true,
+        format: paper,
+        bwMode,
+        lang: 'en',
+      });
     } else {
       exportPersonalizedBookPdf({
-        childName: sanitizeChildName(initialName) || 'Lily',
+        childName: sanitizeChildName(initialName) || 'Olivia',
         age: bookAge,
-        theme: bookTheme,
+        theme: theme.id,
         cursive,
         lang: 'en',
         format: paper,
       });
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable
     }
   };
 
   const handleSaveBookToAccount = async () => {
     if (!authToken) {
-      setBookSavedMsg('Sign in to save this book to your parent account.');
+      setBookSavedMsg('Sign in on a server-enabled deployment to save books to an account.');
       return;
     }
-    const resp = await fetch('/api/account/books', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({
-        childName: sanitizeChildName(initialName) || 'Lily',
-        age: bookAge,
-        theme: bookTheme,
-        cursive,
-        code: bookCode,
-      }),
-    });
-    if (resp.ok) setBookSavedMsg(`Saved (${bookCode}) to your Account.`);
-    else setBookSavedMsg('Unable to save right now.');
+    try {
+      const resp = await fetch('/api/account/books', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({
+          childName: sanitizeChildName(initialName) || 'Olivia',
+          age: bookAge,
+          theme: theme.id,
+          cursive,
+          code: bookCode,
+        }),
+      });
+      if (resp.ok) setBookSavedMsg(`Saved (${bookCode}) to your Account.`);
+      else setBookSavedMsg('Unable to save right now.');
+    } catch {
+      setBookSavedMsg('Account saving is only available when backend hosting is active.');
+    }
   };
 
-  const previewType: SheetGeneratorType =
-    mode === 'gen-name' || mode === 'name-book'
+  const previewType: ExtendedPreviewType =
+    mode === 'gen-name' || mode === 'gen-full-name' || mode === 'name-book'
       ? 'name'
       : mode === 'gen-letters'
       ? 'letters'
       : mode === 'gen-numbers'
       ? 'numbers'
+      : mode === 'gen-shapes'
+      ? 'shapes'
+      : mode === 'gen-colours'
+      ? 'colors'
+      : mode === 'gen-words'
+      ? 'words'
+      : mode === 'gen-handwriting'
+      ? 'sentences'
       : mode === 'gen-maths'
       ? 'maths'
       : mode === 'gen-mazes'
       ? 'maze'
       : logicType;
 
-  const pageTitle = {
-    'gen-name': 'Butterfly Name Tracing Generator',
-    'gen-letters': 'Alphabet & Letter Tracing (A–Z)',
-    'gen-numbers': 'Number Tracing & Counting (0–20)',
-    'gen-maths': 'Math Worksheet Generator',
-    'gen-mazes': 'Garden Maze Generator',
-    'gen-logic': 'Logic & Brain Puzzle Generator',
-    'name-book': 'Personalized Name Book Builder',
-  }[mode];
+  const info = pageMeta[mode];
+  const sheetTitle =
+    customTitle.trim() ||
+    (mode === 'name-book' ? `${sanitizeChildName(initialName) || 'Olivia'}'s Booklet (${bookCode})` : info.title);
 
   return (
-    <div className="band-sky min-h-[calc(100vh-4rem)] py-8">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-        <div className="no-print flex items-center gap-2 overflow-x-auto pb-3 mb-6 border-b-2 border-[#CFE6FA]">
+    <div className="bg-[#FCFAF6] min-h-[calc(100vh-4rem)] py-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-6">
+        {/* Clean scrollable tool selector bar */}
+        <div className="no-print flex items-center gap-1.5 overflow-x-auto pb-3 border-b border-[#E6E0D6]">
           {toolTabs.map((t) => {
             const active = t.key === mode || (mode === 'gen-mazes' && t.key === 'gen-logic');
             return (
@@ -188,12 +394,11 @@ export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
                 key={t.key}
                 type="button"
                 onClick={() => onNavigate(buildPath(lang, t.key))}
-                className="px-4 py-2 text-sm font-semibold rounded-full whitespace-nowrap shrink-0 border-2 transition-colors"
-                style={
+                className={`px-3.5 py-1.5 text-sm font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? { backgroundColor: t.color, color: '#FFFFFF', borderColor: t.color }
-                    : { backgroundColor: t.tint, color: t.color, borderColor: 'transparent' }
-                }
+                    ? 'bg-[#6B5BD2] text-white'
+                    : 'text-[#374151] hover:bg-[#F3F1FC] hover:text-[#6B5BD2]'
+                }`}
               >
                 {t.label}
               </button>
@@ -201,244 +406,440 @@ export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
           })}
         </div>
 
-        <div className="no-print mb-6 rounded-2xl p-5 border-2 bg-white/80" style={{ borderColor: activeTabMeta.color }}>
-          <h1 className="font-display text-3xl font-bold" style={{ color: activeTabMeta.color }}>{pageTitle}</h1>
-          <p className="text-sm text-[#334155] mt-1">
-            Children’s names stay locally in your browser. Live preview matches your printable PDF.
-          </p>
+        {/* Clean page heading */}
+        <div className="no-print max-w-3xl">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937]">{info.title}</h1>
+          <p className="text-sm sm:text-base text-[#526071] mt-1.5 leading-relaxed">{info.desc}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="no-print lg:col-span-5 bg-white border-2 rounded-2xl p-5 space-y-5 shadow-md" style={{ borderColor: activeTabMeta.color }}>
+          {/* Controls Panel */}
+          <div className="no-print lg:col-span-5 soft-card rounded-2xl p-6 space-y-5">
             {!(mode === 'gen-name' && classListMode) && (
-              <div>
-                <label className="block text-sm font-bold text-[#1E293B] mb-1.5" htmlFor="gen-child-name">
-                  {c.hero.label}
-                </label>
-                <input
-                  id="gen-child-name"
-                  type="text"
-                  value={initialName}
-                  onChange={(e) => onNameChange(e.target.value)}
-                  placeholder={c.hero.placeholder}
-                  className="w-full px-4 py-2.5 text-base border-2 border-[#CFE6FA] rounded-full focus:border-[#0F7CB8] outline-none bg-[#F8FCFF]"
-                  maxLength={28}
-                />
-                <p className="text-xs text-[#475569] mt-1">Accents, hyphens, and apostrophes are supported.</p>
+              <div className={mode === 'gen-full-name' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
+                <div>
+                  <label htmlFor="gen-first-name" className="block text-sm font-semibold text-[#1F2937] mb-1.5">
+                    {mode === 'gen-full-name' ? 'First name' : 'Child’s name'}
+                  </label>
+                  <input
+                    id="gen-first-name"
+                    type="text"
+                    value={initialName}
+                    onChange={(e) => onNameChange(e.target.value)}
+                    placeholder="e.g. Olivia, Noah, Maya"
+                    maxLength={28}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6] focus:border-[#6B5BD2] outline-none"
+                  />
+                </div>
+                {mode === 'gen-full-name' && (
+                  <div>
+                    <label htmlFor="gen-last-name" className="block text-sm font-semibold text-[#1F2937] mb-1.5">
+                      Last name
+                    </label>
+                    <input
+                      id="gen-last-name"
+                      type="text"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      placeholder="e.g. Parker"
+                      maxLength={28}
+                      className="w-full px-3.5 py-2.5 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6] focus:border-[#6B5BD2] outline-none"
+                    />
+                  </div>
+                )}
               </div>
             )}
 
-            {mode === 'gen-name' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-sm font-semibold inline-flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-[#0F7CB8]" />
-                    Class list batch (up to 60)
-                  </span>
-                <button
-                  type="button"
-                  onClick={() => setClassListMode((v) => !v)}
-                  className={`px-3 py-1 text-xs font-semibold rounded-full border ${
-                    classListMode ? 'bg-[#1F8A5B] text-white border-[#1F8A5B]' : 'border-[#E6D5BE] text-[#1E293B]'
-                  }`}
-                >
-                  {classListMode ? 'On' : 'Enable'}
-                </button>
-              </div>
-
-              {classListMode && (
+            {/* Shared Custom Title + Theme for tracing generators */}
+            {(mode === 'gen-name' || mode === 'gen-full-name' || mode === 'gen-words' || mode === 'gen-handwriting' || mode === 'gen-shapes') && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <textarea
-                    rows={5}
-                    value={classListRaw}
-                    onChange={(e) => setClassListRaw(e.target.value)}
-                    className="w-full p-3 text-sm border border-[#E6D5BE] rounded-xl font-mono"
-                    placeholder="Lily&#10;Noah&#10;Maya"
-                  />
-                  <div className="text-xs text-[#526071] mt-1 tabular-nums">
-                    {parsedNames.length} / 60 students · 1 page each in a single PDF
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1">Font style</label>
-                  <select
-                    value={cursive ? 'cursive' : 'script'}
-                    onChange={(e) => setCursive(e.target.value === 'cursive')}
-                    className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl"
-                  >
-                    <option value="script">Print</option>
-                    <option value="cursive">Connected Cursive</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1">Tracing style</label>
-                  <select
-                    value={styleMode}
-                    onChange={(e) => setStyleMode(e.target.value as 'dotted' | 'hollow' | 'grey')}
-                    className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl"
-                  >
-                    <option value="dotted">Fading dotted</option>
-                    <option value="hollow">Hollow outline</option>
-                    <option value="grey">Light grey</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1">Letter case</label>
-                  <select
-                    value={caseMode}
-                    onChange={(e) => setCaseMode(e.target.value as 'title' | 'upper' | 'lower')}
-                    className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl"
-                  >
-                    <option value="title">Title case</option>
-                    <option value="upper">UPPERCASE</option>
-                    <option value="lower">lowercase</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1 tabular-nums">
-                    Height: {letterHeightMm} mm
+                  <label htmlFor="gen-custom-title" className="block text-xs font-semibold text-[#526071] mb-1">
+                    Custom title (optional)
                   </label>
                   <input
-                    type="range"
-                    min={6}
-                    max={20}
-                    step={2}
-                    value={letterHeightMm}
-                    onChange={(e) => setLetterHeightMm(Number(e.target.value))}
-                    className="w-full accent-[#D9466A]"
+                    id="gen-custom-title"
+                    type="text"
+                    value={customTitle}
+                    onChange={(e) => setCustomTitle(e.target.value)}
+                    placeholder="e.g. Morning Practice"
+                    maxLength={42}
+                    className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
                   />
-                  <div className="flex justify-between text-[10px] text-[#526071]">
-                    <span>G1 (6–8)</span>
-                    <span>K (10–12)</span>
-                    <span>Pre (18)</span>
+                </div>
+                <div>
+                  <label htmlFor="gen-theme" className="block text-xs font-semibold text-[#526071] mb-1">
+                    Theme
+                  </label>
+                  <select
+                    id="gen-theme"
+                    value={themeId}
+                    onChange={(e) => setThemeId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                  >
+                    {WORKSHEET_THEMES.map((t) => (
+                      <option key={t.id} value={t.id}>{t.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {/* Name Tracing & Full Name Controls */}
+            {(mode === 'gen-name' || mode === 'gen-full-name') && (
+              <div className="space-y-4">
+                {mode === 'gen-name' && (
+                  <div className="flex items-center justify-between pt-1 pb-2 border-b border-[#ECE6DC]">
+                    <span className="text-sm font-medium text-[#1F2937] inline-flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-[#6B5BD2]" />
+                      Class list batch (up to 60)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setClassListMode((v) => !v)}
+                      className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-colors ${
+                        classListMode ? 'bg-[#2C7F65] text-white border-[#2C7F65]' : 'border-[#D5CDC0] text-[#374151]'
+                      }`}
+                    >
+                      {classListMode ? 'Active' : 'Enable'}
+                    </button>
+                  </div>
+                )}
+
+                {mode === 'gen-name' && classListMode && (
+                  <div>
+                    <textarea
+                      rows={4}
+                      value={classListRaw}
+                      onChange={(e) => setClassListRaw(e.target.value)}
+                      className="w-full p-3 text-sm border border-[#D5CDC0] rounded-xl font-mono bg-[#FCFAF6]"
+                      placeholder="Olivia&#10;Noah&#10;Maya"
+                    />
+                    <div className="text-xs text-[#526071] mt-1 tabular-nums">
+                      {parsedNames.length} / 60 students · 1 page per child
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Tracing style</label>
+                    <select
+                      value={styleMode}
+                      onChange={(e) => setStyleMode(e.target.value as TracingStyleMode)}
+                      className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                    >
+                      <option value="dotted">Dotted</option>
+                      <option value="dashed">Dashed</option>
+                      <option value="grey">Light grey guide</option>
+                      <option value="solid">Solid model</option>
+                      <option value="blank">Blank lines</option>
+                      <option value="hollow">Outline</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Letter case</label>
+                    <select
+                      value={caseMode}
+                      onChange={(e) => setCaseMode(e.target.value as CaseMode)}
+                      className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                    >
+                      <option value="title">Title case</option>
+                      <option value="upper">UPPERCASE</option>
+                      <option value="lower">lowercase</option>
+                      <option value="original">Original case</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Difficulty</label>
+                    <select
+                      value={difficulty}
+                      onChange={(e) => setDifficulty(e.target.value as DifficultyMode)}
+                      className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                    >
+                      <option value="beginner">Beginner (large lines)</option>
+                      <option value="intermediate">Intermediate</option>
+                      <option value="advanced">Advanced (more blank rows)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Font</label>
+                    <select
+                      value={cursive ? 'cursive' : 'print'}
+                      onChange={(e) => setCursive(e.target.value === 'cursive')}
+                      className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                    >
+                      <option value="print">Print</option>
+                      <option value="cursive">Cursive</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1 tabular-nums">
+                      Repetitions per row: {repetitions}
+                    </label>
+                    <input
+                      type="range"
+                      min={1}
+                      max={4}
+                      value={repetitions}
+                      onChange={(e) => setRepetitions(Number(e.target.value))}
+                      className="w-full accent-[#6B5BD2]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1 tabular-nums">
+                      Line height: {letterHeightMm} mm
+                    </label>
+                    <input
+                      type="range"
+                      min={8}
+                      max={18}
+                      step={2}
+                      value={letterHeightMm}
+                      onChange={(e) => setLetterHeightMm(Number(e.target.value))}
+                      className="w-full accent-[#6B5BD2]"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-[#374151]">
+                  <input type="checkbox" checked={showArrows} onChange={(e) => setShowArrows(e.target.checked)} className="accent-[#2C7F65]" />
+                  Show green starting dots
+                </label>
+              </div>
+            )}
+
+            {/* Alphabet Controls */}
+            {mode === 'gen-letters' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#526071] mb-1">Starting letter</label>
+                  <select value={startLetter} onChange={(e) => setStartLetter(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
+                    {'AFKPU'.split('').map((ch) => <option key={ch} value={ch}>{ch}…</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#526071] mb-1">Letter case</label>
+                  <select value={letterCaseMode} onChange={(e) => setLetterCaseMode(e.target.value as 'upper' | 'lower' | 'both')} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
+                    <option value="both">Upper &amp; Lower (Aa)</option>
+                    <option value="upper">Uppercase (A)</option>
+                    <option value="lower">Lowercase (a)</option>
+                  </select>
+                </div>
+                <div className="col-span-2">
+                  <label className="flex items-center gap-2 text-sm text-[#374151]">
+                    <input type="checkbox" checked={cursive} onChange={(e) => setCursive(e.target.checked)} className="accent-[#6B5BD2]" />
+                    Use cursive letter style
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {/* Numbers 0-100 Controls */}
+            {mode === 'gen-numbers' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Range preset</label>
+                    <select
+                      value={`${numberStart}-${numberMax}`}
+                      onChange={(e) => {
+                        const [s, m] = e.target.value.split('-').map(Number);
+                        setNumberStart(s);
+                        setNumberMax(m);
+                      }}
+                      className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                    >
+                      <option value="0-5">0 – 5 (Beginner)</option>
+                      <option value="0-10">0 – 10 (Preschool)</option>
+                      <option value="11-20">11 – 20 (Kindergarten)</option>
+                      <option value="0-50">0 – 50 (Sample row)</option>
+                      <option value="0-100">0 – 100 (Sample row)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1 tabular-nums">Repetitions: {repetitions}</label>
+                    <input type="range" min={2} max={4} value={repetitions} onChange={(e) => setRepetitions(Number(e.target.value))} className="w-full accent-[#6B5BD2] mt-2" />
                   </div>
                 </div>
               </div>
+            )}
 
-              <label className="flex items-center gap-2 text-sm text-[#1E293B]">
-                <input type="checkbox" checked={showArrows} onChange={(e) => setShowArrows(e.target.checked)} className="accent-[#1F8A5B]" />
-                Show green start dots
-              </label>
-            </div>
-          )}
-
-          {mode === 'gen-letters' && (
-            <div className="grid grid-cols-2 gap-3">
+            {/* Shapes Controls */}
+            {mode === 'gen-shapes' && (
               <div>
-                <label className="block text-xs font-semibold text-[#526071] mb-1">Start letter</label>
-                <select value={startLetter} onChange={(e) => setStartLetter(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl">
-                  {'AFKPU'.split('').map((ch) => (
-                    <option key={ch} value={ch}>{ch}…</option>
+                <label className="block text-xs font-semibold text-[#526071] mb-1.5">Choose shape</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedShape('all')}
+                    className={`px-2.5 py-2 text-xs font-medium rounded-lg border ${selectedShape === 'all' ? 'bg-[#6B5BD2] text-white border-[#6B5BD2]' : 'border-[#D5CDC0] bg-[#FCFAF6]'}`}
+                  >
+                    All shapes
+                  </button>
+                  {SHAPE_CATALOG.map((sh) => (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      onClick={() => setSelectedShape(sh.id)}
+                      className={`px-2.5 py-2 text-xs font-medium rounded-lg border ${selectedShape === sh.id ? 'bg-[#6B5BD2] text-white border-[#6B5BD2]' : 'border-[#D5CDC0] bg-[#FCFAF6]'}`}
+                    >
+                      {sh.label}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#526071] mb-1">Style</label>
-                <select value={cursive ? 'c' : 's'} onChange={(e) => setCursive(e.target.value === 'c')} className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl">
-                  <option value="s">Uppercase</option>
-                  <option value="c">Cursive</option>
-                </select>
-              </div>
-            </div>
-          )}
+            )}
 
-          {mode === 'gen-numbers' && (
-            <div>
-              <label className="block text-xs font-semibold text-[#526071] mb-1">Number range</label>
-              <select value={numberMax} onChange={(e) => setNumberMax(Number(e.target.value))} className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl">
-                <option value={5}>0 – 5 (Preschool)</option>
-                <option value={10}>0 – 10 (Pre-K / Kindergarten)</option>
-                <option value={20}>11 – 20 (Grade 1)</option>
-              </select>
-            </div>
-          )}
-
-          {mode === 'gen-maths' && (
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-semibold text-[#526071] mb-1">Math stage &amp; topic</label>
-                <select
-                  value={mathMode}
-                  onChange={(e) => setMathMode(e.target.value as typeof mathMode)}
-                  className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl"
-                >
-                  <option value="counting">Ages 3–4 · Visual flower counting</option>
-                  <option value="comparing">Age 4 · Comparing quantities</option>
-                  <option value="add10">Age 5 · Additions to 10</option>
-                  <option value="sub10">Ages 5–6 · Subtractions to 10</option>
-                  <option value="complements10">Ages 5–6 · Number bonds to 10</option>
-                  <option value="add20">Age 6 · Mixed +/- to 20</option>
-                  <option value="ce1-ops">Age 7 · Operations to 100</option>
-                  <option value="tables">Ages 7–8 · Multiplication tables</option>
-                </select>
+            {/* Colours Controls */}
+            {mode === 'gen-colours' && (
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-[#526071]">Activity type</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'identify', label: 'Identify & Trace' },
+                    { id: 'matching', label: 'Match Words' },
+                    { id: 'colouring', label: 'Colouring Outlines' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setColourActivity(opt.id as 'identify' | 'matching' | 'colouring')}
+                      className={`px-3 py-2 text-xs font-medium rounded-lg border ${colourActivity === opt.id ? 'bg-[#6B5BD2] text-white border-[#6B5BD2]' : 'border-[#D5CDC0] bg-[#FCFAF6]'}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              {mathMode === 'tables' && (
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1">Table</label>
+            )}
+
+            {/* Word Tracing Controls */}
+            {mode === 'gen-words' && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(WORD_PRESETS).map(([k, p]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setWordsRaw(p.words.join('\n'))}
+                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[#D5CDC0] bg-[#FCFAF6] hover:bg-[#F3F1FC]"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  rows={4}
+                  value={wordsRaw}
+                  onChange={(e) => setWordsRaw(e.target.value)}
+                  placeholder="Enter one word per line (up to 6 shown)"
+                  className="w-full p-3 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Tracing style</label>
+                    <select value={styleMode} onChange={(e) => setStyleMode(e.target.value as TracingStyleMode)} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
+                      <option value="dotted">Dotted</option>
+                      <option value="dashed">Dashed</option>
+                      <option value="grey">Light grey</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1 tabular-nums">Repetitions: {repetitions}</label>
+                    <input type="range" min={1} max={4} value={repetitions} onChange={(e) => setRepetitions(Number(e.target.value))} className="w-full accent-[#6B5BD2] mt-2" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Handwriting Practice Sentence Controls */}
+            {mode === 'gen-handwriting' && (
+              <div className="space-y-3">
+                <label className="block text-xs font-semibold text-[#526071]">Custom sentences (one per line)</label>
+                <textarea
+                  rows={3}
+                  value={sentencesRaw}
+                  onChange={(e) => setSentencesRaw(e.target.value)}
+                  placeholder="I can try my best today."
+                  className="w-full p-3 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]"
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {SENTENCE_PRESETS.map((s, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setSentencesRaw((prev) => `${prev ? prev + '\n' : ''}${s}`.split('\n').slice(-4).join('\n'))}
+                      className="px-2.5 py-1 text-[11px] rounded-lg border border-[#D5CDC0] bg-[#FCFAF6] hover:bg-[#EDF5FA]"
+                    >
+                      + {s.slice(0, 22)}…
+                    </button>
+                  ))}
+                </div>
+                <label className="flex items-center gap-2 text-sm text-[#374151]">
+                  <input type="checkbox" checked={cursive} onChange={(e) => setCursive(e.target.checked)} className="accent-[#6B5BD2]" />
+                  Cursive style
+                </label>
+              </div>
+            )}
+
+            {/* Math Controls */}
+            {mode === 'gen-maths' && (
+              <div className="space-y-3">
+                <select value={mathMode} onChange={(e) => setMathMode(e.target.value as typeof mathMode)} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
+                  <option value="counting">Visual counting (Ages 3–4)</option>
+                  <option value="comparing">Comparing quantities (Age 4)</option>
+                  <option value="add10">Additions to 10 (Age 5)</option>
+                  <option value="sub10">Subtractions to 10 (Ages 5–6)</option>
+                  <option value="complements10">Number bonds to 10 (Ages 5–6)</option>
+                  <option value="add20">Mixed +/- to 20 (Age 6)</option>
+                  <option value="ce1-ops">Operations to 100 (Age 7)</option>
+                  <option value="tables">Multiplication tables (Ages 7–8)</option>
+                </select>
+                {mathMode === 'tables' && (
                   <div className="flex gap-2">
                     {[2, 3, 4, 5, 10].map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setTableOf(t)}
-                        className={`px-3 py-1.5 text-sm font-semibold rounded-full border tabular-nums ${
-                          tableOf === t ? 'bg-[#D9466A] text-white border-[#D9466A]' : 'border-[#E6D5BE]'
-                        }`}
-                      >
+                      <button key={t} type="button" onClick={() => setTableOf(t)} className={`px-3 py-1.5 text-sm font-medium rounded-lg border ${tableOf === t ? 'bg-[#6B5BD2] text-white border-[#6B5BD2]' : 'border-[#D5CDC0]'}`}>
                         ×{t}
                       </button>
                     ))}
                   </div>
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSeed((s) => s + 13);
-                  onTrackEvent('generate');
-                }}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#1680B2] hover:underline"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Randomize fresh problems
-              </button>
-            </div>
-          )}
-
-          {(mode === 'gen-logic' || mode === 'gen-mazes') && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-1.5">
-                {LOGIC_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.type}
-                    type="button"
-                    onClick={() => setLogicType(opt.type)}
-                    className={`text-left px-3 py-2 rounded-xl border text-xs transition-colors ${
-                      logicType === opt.type
-                        ? 'bg-[#7551B5] text-white border-[#7551B5]'
-                        : 'border-[#F0E6D8] hover:bg-[#FFF8EE] text-[#1E293B]'
-                    }`}
-                  >
-                    <div className="font-semibold">{opt.label}</div>
-                    <div className={logicType === opt.type ? 'text-white/85' : 'text-[#526071]'}>{opt.skill}</div>
-                  </button>
-                ))}
+                )}
+                <button type="button" onClick={() => { setSeed((s) => s + 13); onTrackEvent('generate'); }} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#2F7DA5] hover:underline">
+                  <RefreshCw className="w-4 h-4" />
+                  Generate new problems
+                </button>
               </div>
+            )}
 
-              {(logicType === 'maze' || logicType === 'sudoku' || logicType === 'coding') && (
-                <div className="flex items-center justify-between gap-3">
-                  <label className="text-xs font-semibold text-[#526071]">Grid size</label>
-                  <select value={gridSize} onChange={(e) => setGridSize(Number(e.target.value))} className="px-3 py-1.5 text-sm border border-[#E6D5BE] rounded-xl">
+            {/* Logic & Mazes Controls */}
+            {(mode === 'gen-logic' || mode === 'gen-mazes') && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {LOGIC_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.type}
+                      type="button"
+                      onClick={() => setLogicType(opt.type)}
+                      className={`text-left px-3 py-2 rounded-xl border text-xs transition-colors ${logicType === opt.type ? 'bg-[#6B5BD2] text-white border-[#6B5BD2]' : 'border-[#E6E0D6] bg-[#FCFAF6] hover:bg-[#F3F1FC]'}`}
+                    >
+                      <div className="font-semibold">{opt.label}</div>
+                      <div className={logicType === opt.type ? 'text-white/85' : 'text-[#526071]'}>{opt.skill}</div>
+                    </button>
+                  ))}
+                </div>
+                {(logicType === 'maze' || logicType === 'sudoku' || logicType === 'coding') && (
+                  <select value={gridSize} onChange={(e) => setGridSize(Number(e.target.value))} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
                     {logicType === 'sudoku' ? (
                       <>
-                        <option value={4}>4×4 (Age 5)</option>
-                        <option value={6}>6×6 (Age 7)</option>
+                        <option value={4}>4×4 (Beginner)</option>
+                        <option value={6}>6×6 (Challenge)</option>
                       </>
                     ) : (
                       <>
@@ -448,172 +849,167 @@ export const GeneratorsView: React.FC<GeneratorsViewProps> = ({
                       </>
                     )}
                   </select>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSeed((s) => s + 19);
-                  onTrackEvent('generate');
-                }}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#7551B5] hover:underline"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Generate new puzzle
-              </button>
-            </div>
-          )}
-
-          {mode === 'name-book' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1">Age</label>
-                  <select value={bookAge} onChange={(e) => setBookAge(Number(e.target.value))} className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl">
-                    {[3, 4, 5, 6, 7].map((a) => (
-                      <option key={a} value={a}>{a} years</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#526071] mb-1">Theme</label>
-                  <select value={bookTheme} onChange={(e) => setBookTheme(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#E6D5BE] rounded-xl capitalize">
-                    {THEMES.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
+                )}
+                <button type="button" onClick={() => { setSeed((s) => s + 19); onTrackEvent('generate'); }} className="inline-flex items-center gap-1.5 text-sm font-medium text-[#6B5BD2] hover:underline">
+                  <RefreshCw className="w-4 h-4" />
+                  Generate new puzzle
+                </button>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={cursive} onChange={(e) => setCursive(e.target.checked)} className="accent-[#D9466A]" />
-                Use connected cursive tracing
-              </label>
-              <div className="p-3 bg-[#FFF8EE] rounded-xl border border-[#F0E6D8] text-xs space-y-1">
-                <div className="font-semibold text-[#1E293B]">Unique Book Code</div>
-                <div className="font-mono text-[#D9466A] text-sm tabular-nums">{bookCode}</div>
-                <div className="text-[#526071]">
-                  Regenerates the exact same booklet (cover + name tracing + per-letter pages + diploma).
+            )}
+
+            {/* Personalized Name Book Controls */}
+            {mode === 'name-book' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Suggested age</label>
+                    <select value={bookAge} onChange={(e) => setBookAge(Number(e.target.value))} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
+                      {[3, 4, 5, 6, 7].map((a) => <option key={a} value={a}>Age {a}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#526071] mb-1">Theme</label>
+                    <select value={themeId} onChange={(e) => setThemeId(e.target.value)} className="w-full px-3 py-2 text-sm border border-[#D5CDC0] rounded-xl bg-[#FCFAF6]">
+                      {WORKSHEET_THEMES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                    </select>
+                  </div>
                 </div>
+                <label className="flex items-center gap-2 text-sm text-[#374151]">
+                  <input type="checkbox" checked={cursive} onChange={(e) => setCursive(e.target.checked)} className="accent-[#6B5BD2]" />
+                  Use cursive tracing inside booklet
+                </label>
+                <div className="p-3.5 bg-[#F6F2EA] rounded-xl border border-[#E6E0D6] text-xs space-y-1">
+                  <div className="font-semibold text-[#1F2937]">Booklet Reference Code</div>
+                  <div className="font-mono text-[#6B5BD2] text-sm">{bookCode}</div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={handleSaveBookToAccount} className="px-3.5 py-2 text-xs font-medium border border-[#D5CDC0] rounded-lg hover:bg-[#F6F2EA]">
+                    Save reference code
+                  </button>
+                  <button type="button" onClick={() => onStartCheckout('complete-name-tracing-collection')} className="px-3.5 py-2 text-xs font-semibold bg-[#6B5BD2] text-white rounded-lg hover:bg-[#5848BC]">
+                    View Name Tracing Bundle
+                  </button>
+                </div>
+                {bookSavedMsg && <p className="text-xs text-[#2C7F65]">{bookSavedMsg}</p>}
+                {checkoutNotice && <p className="text-xs text-[#7C4A19] bg-[#FBF6E8] border border-[#EBDEC0] p-2.5 rounded-lg">{checkoutNotice}</p>}
               </div>
+            )}
+
+            {/* Shared Output Controls */}
+            <div className="pt-4 border-t border-[#ECE6DC] space-y-3">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={handleSaveBookToAccount}
-                  className="px-4 py-2 text-xs font-semibold border border-[#E6D5BE] rounded-full hover:bg-[#FFF8EE]"
+                  onClick={() => setBwMode((v) => !v)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${bwMode ? 'bg-[#1F2937] text-white border-[#1F2937]' : 'border-[#D5CDC0] text-[#374151] hover:bg-[#F6F2EA]'}`}
                 >
-                  Save to account
+                  {bwMode ? c.common.colorMode : c.common.bwMode}
+                </button>
+                {(mode === 'gen-name' || mode === 'gen-full-name') && (
+                  <button
+                    type="button"
+                    onClick={() => setOrientation((o) => (o === 'portrait' ? 'landscape' : 'portrait'))}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#D5CDC0] text-[#374151] hover:bg-[#F6F2EA]"
+                  >
+                    {orientation === 'portrait' ? 'Landscape' : 'Portrait'}
+                  </button>
+                )}
+                {(mode === 'gen-maths' || mode === 'gen-logic' || mode === 'gen-mazes') && (
+                  <button
+                    type="button"
+                    onClick={() => setShowSolution((v) => !v)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#D5CDC0] text-[#374151]"
+                  >
+                    {showSolution ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showSolution ? c.common.hideSolution : c.common.showSolution}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => { setFormat('letter'); handleDownload('letter'); }}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-[#2C7F65] rounded-xl hover:bg-[#236952] transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  US Letter PDF
                 </button>
                 <button
                   type="button"
-                  onClick={() => onStartCheckout('name-book')}
-                  className="px-4 py-2 text-xs font-semibold bg-[#D9466A] text-white rounded-full hover:bg-[#BE3458]"
+                  onClick={() => { setFormat('a4'); handleDownload('a4'); }}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#2F7DA5] bg-[#EDF5FA] border border-[#CDE2EE] rounded-xl hover:bg-white transition-colors"
                 >
-                  Order full book pack ($5.99)
+                  A4 PDF
                 </button>
               </div>
-              {bookSavedMsg && <p className="text-xs text-[#1F8A5B] font-medium">{bookSavedMsg}</p>}
-              {checkoutNotice && <p className="text-xs text-[#9A3412] bg-[#FFF7ED] border border-[#FED7AA] p-2.5 rounded-xl">{checkoutNotice}</p>}
-            </div>
-          )}
 
-          <div className="pt-4 border-t border-[#F0E6D8] space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setBwMode((v) => !v)}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-full border ${
-                  bwMode ? 'bg-[#1E293B] text-white border-[#1E293B]' : 'border-[#E6D5BE] text-[#1E293B]'
-                }`}
-              >
-                {bwMode ? c.common.colorMode : c.common.bwMode}
-              </button>
-              {mode === 'gen-name' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#526071]">
+                <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 hover:text-[#1F2937] font-medium">
+                  <Printer className="w-3.5 h-3.5" />
+                  Print
+                </button>
                 <button
                   type="button"
-                  onClick={() => setOrientation((o) => (o === 'portrait' ? 'landscape' : 'portrait'))}
-                  className="px-3.5 py-1.5 text-xs font-semibold rounded-full border border-[#E6D5BE] text-[#1E293B]"
+                  onClick={() =>
+                    downloadPinterestPin({
+                      title: info.title,
+                      subtitle: 'Little Steps. Beautiful Learning.',
+                      badgeText: theme.label,
+                      accentHex: theme.accent,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 hover:text-[#6B5BD2] font-medium"
                 >
-                  {orientation === 'portrait' ? 'Landscape' : 'Portrait'}
+                  <ImageDown className="w-3.5 h-3.5" />
+                  Pinterest Pin
                 </button>
-              )}
-              {(mode === 'gen-maths' || mode === 'gen-logic' || mode === 'gen-mazes') && (
-                <button
-                  type="button"
-                  onClick={() => setShowSolution((v) => !v)}
-                  className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold rounded-full border border-[#E6D5BE] text-[#1E293B]"
-                >
-                  {showSolution ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  {showSolution ? c.common.hideSolution : c.common.showSolution}
+                <button type="button" onClick={handleCopyShareLink} className="inline-flex items-center gap-1.5 hover:text-[#2F7DA5] font-medium">
+                  {copied ? <Check className="w-3.5 h-3.5 text-[#2C7F65]" /> : <Link2 className="w-3.5 h-3.5" />}
+                  {copied ? 'Copied' : 'Share link'}
                 </button>
-              )}
+              </div>
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setFormat('letter');
-                  handleDownload('letter');
-                }}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#1F8A5B] rounded-full hover:bg-[#176E48]"
-              >
-                <Download className="w-4 h-4" />
-                PDF US Letter
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormat('a4');
-                  handleDownload('a4');
-                }}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#0F7CB8] bg-[#E4F5FF] border-2 border-[#A6DCF9] rounded-full hover:bg-white"
-              >
-                PDF A4
-              </button>
+          {/* Live Preview */}
+          <div className="lg:col-span-7 flex flex-col items-center">
+            <div className="w-full max-w-[540px]">
+              <WorksheetPreview
+                lang="en"
+                type={previewType}
+                childName={combinedName}
+                title={sheetTitle}
+                seed={seed}
+                bwMode={bwMode}
+                showSolution={showSolution}
+                cursive={cursive}
+                letterHeightMm={letterHeightMm}
+                caseMode={caseMode}
+                letterCaseMode={letterCaseMode}
+                styleMode={styleMode}
+                difficulty={difficulty}
+                repetitions={repetitions}
+                showArrows={showArrows}
+                startLetter={startLetter}
+                numberStart={numberStart}
+                numberMax={numberMax}
+                mathMode={mathMode}
+                tableOf={tableOf}
+                gridSize={gridSize}
+                format={format}
+                orientation={orientation}
+                themeId={theme.id}
+                selectedShape={selectedShape}
+                colourActivity={colourActivity}
+                customWords={parsedWords}
+                customSentences={parsedSentences}
+                pageLabel={mode === 'gen-name' && classListMode ? `1 of ${Math.max(1, parsedNames.length)}` : undefined}
+              />
             </div>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-[#334155] hover:text-[#0F7CB8]"
-            >
-              <Printer className="w-4 h-4" />
-              {c.common.printSheet}
-            </button>
+            <p className="no-print text-xs text-[#526071] mt-3 text-center">{c.hero.previewTip}</p>
           </div>
         </div>
-
-        <div className="lg:col-span-7 flex flex-col items-center">
-          <div className="w-full max-w-[540px]">
-            <WorksheetPreview
-              lang="en"
-              type={previewType}
-              childName={classListMode && parsedNames[0] ? parsedNames[0] : initialName}
-              title={
-                mode === 'name-book'
-                  ? `Book · ${sanitizeChildName(initialName) || 'Lily'} (${bookCode})`
-                  : pageTitle
-              }
-              seed={seed}
-              bwMode={bwMode}
-              showSolution={showSolution}
-              cursive={cursive}
-              letterHeightMm={letterHeightMm}
-              caseMode={caseMode}
-              styleMode={styleMode}
-              showArrows={showArrows}
-              startLetter={startLetter}
-              numberMax={numberMax}
-              mathMode={mathMode}
-              tableOf={tableOf}
-              gridSize={gridSize}
-              format={format}
-              orientation={orientation}
-            />
-          </div>
-          <p className="no-print text-xs text-[#475569] mt-3 text-center">{c.hero.previewTip}</p>
-        </div>
-      </div>
       </div>
     </div>
   );

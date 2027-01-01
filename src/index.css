@@ -7,18 +7,40 @@
   --font-dyslexic: "Lexend", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-canvas: #fffdf7;
+  /* bloomkids.org Warm Cream & Soft Pastel Palette */
+  --color-cream: #fcfaf6;
   --color-surface: #ffffff;
-  --color-ink: #1e293b;
-  --color-muted: #475569;
-  --color-border-soft: #e2e8f0;
-  --color-petal: #d9466a;
-  --color-sky: #0f7cb8;
-  --color-meadow: #1b8755;
-  --color-daisy: #c27d00;
-  --color-sun: #ffc83d;
-  --color-lavender: #6e48b8;
-  --color-coral: #d45b22;
+  --color-warm-tint: #f6f2ea;
+  --color-ink: #1f2937;
+  --color-ink-soft: #374151;
+  --color-muted: #526071;
+  --color-border-soft: #e6e0d6;
+  --color-border-strong: #d5cdc0;
+
+  /* Soft Pastel Accents (inclusive, calm, accessible contrast) */
+  --color-lavender: #6b5bd2;
+  --color-lavender-tint: #f3f1fc;
+  --color-lavender-border: #dcd6f7;
+
+  --color-sky: #2f7da5;
+  --color-sky-tint: #edf5fa;
+  --color-sky-border: #cde2ee;
+
+  --color-mint: #2c7f65;
+  --color-mint-tint: #ecf6f2;
+  --color-mint-border: #c9e6dc;
+
+  --color-peach: #c26846;
+  --color-peach-tint: #fcf2ed;
+  --color-peach-border: #f0d7cb;
+
+  --color-rose: #b85374;
+  --color-rose-tint: #fbf0f4;
+  --color-rose-border: #edd0da;
+
+  --color-butter: #a87a18;
+  --color-butter-tint: #fbf6e8;
+  --color-butter-border: #ebdec0;
 }
 
 @layer base {
@@ -26,12 +48,19 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     color: var(--color-ink);
-    background-color: var(--color-canvas);
+    background-color: var(--color-cream);
+    -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, .font-display {
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.015em;
   }
 
   .font-cursive-fr {
@@ -40,12 +69,12 @@
 
   .dyslexia-mode {
     font-family: var(--font-dyslexic) !important;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.025em;
     line-height: 1.75;
   }
 
   :focus-visible {
-    outline: 2px solid #0f7cb8;
+    outline: 2px solid var(--color-sky);
     outline-offset: 2px;
   }
 }
@@ -56,39 +85,23 @@
 
 .worksheet-paper {
   background: #ffffff;
-  box-shadow: 0 14px 36px rgba(15, 124, 184, 0.12);
+  box-shadow: 0 12px 32px rgba(31, 41, 55, 0.08), 0 2px 6px rgba(31, 41, 55, 0.04);
 }
 
-.garden-rainbow-bar {
-  background: linear-gradient(90deg, #0f7cb8 0%, #1b8755 22%, #ffc83d 44%, #e86832 62%, #d9466a 80%, #6e48b8 100%);
+.soft-card {
+  background: #ffffff;
+  border: 1px solid var(--color-border-soft);
+  box-shadow: 0 2px 10px rgba(31, 41, 55, 0.03);
 }
 
-.band-hero {
-  background: linear-gradient(135deg, #e5f5ff 0%, #fff7d6 35%, #e8faf1 68%, #ffedf3 100%);
+.soft-card-hover {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
-.band-sky {
-  background: linear-gradient(180deg, #e6f5ff 0%, #f1faff 100%);
-}
-
-.band-sunny {
-  background: linear-gradient(135deg, #fff6d1 0%, #ffefe4 55%, #fff5f8 100%);
-}
-
-.band-meadow {
-  background: linear-gradient(180deg, #e4f9ee 0%, #eefcf5 55%, #e8f6ff 100%);
-}
-
-.band-lavender {
-  background: linear-gradient(135deg, #f2ebff 0%, #e8f4ff 55%, #ffebf2 100%);
-}
-
-.band-trust {
-  background: linear-gradient(135deg, #e7f6ff 0%, #e9fbf2 50%, #fff6da 100%);
-}
-
-.band-footer {
-  background: linear-gradient(135deg, #e5f3ff 0%, #f1ebff 45%, #fff0e6 80%, #e6f9ef 100%);
+.soft-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(31, 41, 55, 0.06);
+  border-color: var(--color-border-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -298,7 +298,7 @@ async function startServer() {
     res.json({
       stripeConfigured: Boolean(process.env.STRIPE_SECRET_KEY),
       emailConfigured: Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM),
-      contactEmail: process.env.CONTACT_EMAIL || 'hello@bloomtrace.com',
+      contactEmail: process.env.CONTACT_EMAIL || 'hello@bloomkids.org',
     });
   });
 
@@ -350,7 +350,7 @@ async function startServer() {
 
     await sendEmailIfConfigured(
       email,
-      'Welcome to BloomTrace',
+      'Welcome to bloomkids.org',
       'Your parent account is ready. Children names remain protected and you can export or delete your data anytime.'
     );
 
@@ -473,7 +473,7 @@ async function startServer() {
       downloads: user.downloads,
       exportedAt: new Date().toISOString(),
     };
-    res.setHeader('Content-Disposition', 'attachment; filename="bloomtrace-my-data.json"');
+    res.setHeader('Content-Disposition', 'attachment; filename="bloomkids-my-data.json"');
     return res.json(exportPayload);
   });
 
@@ -515,7 +515,7 @@ async function startServer() {
     const sent = await sendEmailIfConfigured(
       email,
       'Confirm your free weekly printable pack',
-      `Hello, click here to confirm your BloomTrace weekly pack subscription: ${confirmUrl}`
+      `Hello, click here to confirm your bloomkids.org weekly pack subscription: ${confirmUrl}`
     );
     return res.status(201).json({ ok: true, emailSent: sent });
   });
@@ -547,8 +547,8 @@ async function startServer() {
     });
     saveStore(store);
     await sendEmailIfConfigured(
-      process.env.CONTACT_EMAIL || 'hello@bloomtrace.com',
-      `BloomTrace Contact — ${parsed.data.name}`,
+      process.env.CONTACT_EMAIL || 'hello@bloomkids.org',
+      `bloomkids.org Contact — ${parsed.data.name}`,
       `${parsed.data.email}\n\n${parsed.data.message}`
     );
     return res.status(201).json({ ok: true });
@@ -699,33 +699,51 @@ async function startServer() {
     const base = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
     const paths = [
       '/',
-      '/name-tracing-generator',
-      '/letter-tracing-generator',
-      '/number-tracing-generator',
-      '/math-worksheet-generator',
-      '/maze-generator',
+      '/name-tracing',
+      '/first-last-name',
+      '/alphabet-tracing',
+      '/number-tracing',
+      '/shape-tracing',
+      '/colour-learning',
+      '/word-tracing',
+      '/handwriting-practice',
+      '/math-worksheets',
       '/logic-puzzles',
       '/personalized-name-book',
-      '/packs',
-      '/pricing',
       '/worksheets',
-      '/guides',
-      '/worksheets-by-age/3-years',
-      '/worksheets-by-age/4-years',
-      '/worksheets-by-age/5-years',
-      '/worksheets-by-age/6-years',
-      '/worksheets-by-age/7-years',
-      '/levels/ps',
-      '/levels/ms',
-      '/levels/gs',
-      '/levels/cp',
-      '/levels/ce1',
+      '/free-preschool-worksheets',
+      '/preschool-worksheets',
+      '/kindergarten-worksheets',
+      '/learning-centre',
+      '/themes',
+      '/printable-learning-packs',
+      '/printable-learning-packs/complete-preschool-learning-bundle',
+      '/printable-learning-packs/kindergarten-handwriting-workbook',
+      '/printable-learning-packs/alphabet-and-phonics-starter-pack',
+      '/printable-learning-packs/numbers-and-counting-workbook',
+      '/printable-learning-packs/my-first-writing-workbook',
+      '/printable-learning-packs/30-day-handwriting-practice-pack',
+      '/printable-learning-packs/preschool-summer-activity-bundle',
+      '/printable-learning-packs/complete-name-tracing-collection',
+      '/blog',
+      '/blog/how-to-teach-a-child-to-write-their-name',
+      '/blog/best-preschool-name-tracing-activities',
+      '/blog/fun-ways-to-teach-the-alphabet-at-home',
+      '/blog/when-should-children-start-tracing-letters',
+      '/blog/handwriting-practice-tips-for-kindergarten',
+      '/blog/fine-motor-skills-activities-for-toddlers',
+      '/blog/how-to-make-learning-numbers-fun',
+      '/blog/printable-screen-free-activities-for-kids',
+      '/blog/teaching-shapes-and-colours-to-preschoolers',
+      '/blog/building-early-learning-confidence-at-home',
       '/about',
       '/contact',
       '/faq',
-      '/privacy',
+      '/privacy-policy',
       '/terms',
-      '/legal-notice',
+      '/cookie-policy',
+      '/disclaimer',
+      '/copyright',
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -753,7 +771,7 @@ ${paths.map((p) => `  <url><loc>${base}${p}</loc><changefreq>weekly</changefreq>
 
   const PORT = Number(process.env.PORT || 3000);
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BloomTrace server listening on http://localhost:${PORT}`);
+    console.log(`bloomkids.org server listening on http://localhost:${PORT}`);
   });
 }
 
