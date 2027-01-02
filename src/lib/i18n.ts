@@ -9,6 +9,8 @@ export const ASSETS = {
   heroParentChild: asset('src/assets/images/hero_parent_child_tracing_1798816977052.jpg'),
   parentGuideMaze: asset('src/assets/images/parent_guide_reading_1798816980028.jpg'),
   teacherClassroom: asset('src/assets/images/teacher_classroom_sheets_1798816979149.jpg'),
+  blogTracingHome: asset('src/assets/images/blog_bloomkids_tracing_home_1798905658563.jpg'),
+  blogPrintablesDesk: asset('src/assets/images/blog_bloomkids_printables_desk_1798905659564.jpg'),
 };
 
 export const LEVEL_ENGLISH_LABELS: Record<string, string> = {

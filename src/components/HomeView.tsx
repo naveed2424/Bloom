@@ -701,7 +701,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </h2>
             </div>
             <a href={buildPath(lang, 'guides')} onClick={linkGo(buildPath(lang, 'guides'))} className="text-sm font-bold hover:underline" style={{ color: getTone(false).accent }}>
-              Read all 10 articles →
+              Read all {PARENT_GUIDES.length} articles →
             </a>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

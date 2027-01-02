@@ -491,55 +491,76 @@ export const GuideDetailView: React.FC<{ lang: Lang; guide: GuideItem; onNavigat
   guide,
   onNavigate,
 }) => (
+  <div className="band-lavender min-h-[calc(100vh-4rem)]">
   <article className="max-w-[820px] mx-auto px-4 sm:px-6 py-12">
     <a
       href={buildPath(lang, 'guides')}
       onClick={(e) => { e.preventDefault(); onNavigate(buildPath(lang, 'guides')); }}
-      className="inline-flex items-center gap-1.5 text-sm text-[#526071] hover:text-[#6B5BD2] mb-6"
+      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#334155] hover:text-[#0284C7] mb-6"
     >
       <ArrowLeft className="w-4 h-4" />
       All blog articles
     </a>
-    <p className="text-xs font-semibold uppercase tracking-wide text-[#6B5BD2] mb-2">{guide.category}</p>
-    <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1F2937] leading-tight">{guide.titleEn}</h1>
-    <div className="text-sm text-[#526071] mt-3 pb-6 border-b border-[#E6E0D6]">
-      By <strong className="text-[#1F2937]">{guide.author}</strong> · Published <span className="tabular-nums">{guide.publishedDate}</span> · Updated <span className="tabular-nums">{guide.reviewedDate}</span>
+    <p className="text-xs font-bold text-[#DB2777] mb-2">{guide.category}</p>
+    <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1E293B] leading-tight">{guide.titleEn}</h1>
+    <div className="text-sm text-[#475569] mt-3 pb-6 border-b-2 border-white/80">
+      By <strong className="text-[#1E293B]">{guide.author}</strong> · Published <span className="tabular-nums">{guide.publishedDate}</span> · Updated <span className="tabular-nums">{guide.reviewedDate}</span> · {guide.readTimeMin} min read
     </div>
-    <div className="my-8 aspect-[16/9] rounded-2xl overflow-hidden bg-[#F6F2EA] border border-[#E6E0D6]">
+    <div className="my-8 aspect-[16/9] rounded-3xl overflow-hidden bg-white border-4 border-white shadow-lg">
       <img src={guide.image} alt={guide.titleEn} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
     </div>
-    <div className="space-y-8 text-base text-[#374151] leading-relaxed">
+    <div className="space-y-8 text-base text-[#334155] leading-relaxed">
       {guide.sectionsEn.map((s, i) => (
-        <section key={i} className="space-y-2">
-          <h2 className="font-display text-2xl font-bold text-[#1F2937]">{s.heading}</h2>
-          <p>{s.body}</p>
-        </section>
+        <React.Fragment key={i}>
+          <section className="soft-card rounded-3xl p-6 sm:p-7 space-y-2" style={{ borderColor: i % 2 === 0 ? '#7DD3FC' : '#F9A8D4' }}>
+            <h2 className="font-display text-2xl font-bold text-[#1E293B]">{s.heading}</h2>
+            <p>{s.body}</p>
+          </section>
+          {i === 1 && guide.secondaryImage && (
+            <figure className="space-y-2.5">
+              <div className="aspect-[16/9] rounded-3xl overflow-hidden bg-white border-4 border-white shadow-lg">
+                <img
+                  src={guide.secondaryImage}
+                  alt={guide.secondaryImageAlt || guide.titleEn}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              {guide.secondaryImageCaption && (
+                <figcaption className="text-xs font-medium text-[#475569] text-center">
+                  {guide.secondaryImageCaption}
+                </figcaption>
+              )}
+            </figure>
+          )}
+        </React.Fragment>
       ))}
-      <div className="p-6 rounded-2xl bg-[#F3F1FC] border border-[#DCD6F7] flex flex-wrap items-center justify-between gap-4">
-        <div className="text-sm text-[#374151]">Ready to try this at home with a printable sheet?</div>
+      <div className="p-6 rounded-3xl bg-white border-2 border-[#38BDF8] shadow-[0_5px_0_#7DD3FC] flex flex-wrap items-center justify-between gap-4">
+        <div className="text-sm font-semibold text-[#1E293B]">Ready to try this at home with a printable sheet?</div>
         <a
           href={buildPath(lang, guide.relatedTool.key)}
           onClick={(e) => { e.preventDefault(); onNavigate(buildPath(lang, guide.relatedTool.key)); }}
-          className="px-4 py-2 text-sm font-semibold text-white bg-[#6B5BD2] rounded-xl hover:bg-[#5848BC]"
+          className="px-5 py-2.5 text-sm font-bold rounded-2xl btn-toy-primary"
         >
           {guide.relatedTool.label}
         </a>
       </div>
-      <div className="pt-6 border-t border-[#E6E0D6] space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#1F2937]">Frequently asked questions</h2>
+      <div className="pt-6 border-t-2 border-white/80 space-y-4">
+        <h2 className="font-display text-2xl font-bold text-[#1E293B]">Frequently asked questions</h2>
         {guide.faqsEn.map((f, i) => (
-          <div key={i}>
-            <h3 className="font-semibold text-[#1F2937]">{f.q}</h3>
-            <p className="text-[#526071] mt-1">{f.a}</p>
+          <div key={i} className="rounded-2xl bg-white p-5 border-2" style={{ borderColor: i % 2 === 0 ? '#BAE6FD' : '#FBCFE8' }}>
+            <h3 className="font-display font-bold text-[#1E293B]">{f.q}</h3>
+            <p className="text-[#475569] mt-1">{f.a}</p>
           </div>
         ))}
       </div>
-      <div className="bg-[#F6F2EA] border border-[#E6E0D6] rounded-2xl p-5 text-sm text-[#526071]">
-        <strong className="text-[#1F2937]">Public educational reference:</strong>{' '}
-        <a href={guide.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#2F7DA5] underline">
+      <div className="bg-white border-2 border-[#E2E8F0] rounded-2xl p-5 text-sm text-[#475569]">
+        <strong className="text-[#1E293B]">Public educational reference:</strong>{' '}
+        <a href={guide.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-[#0284C7] font-semibold underline">
           {guide.sourceLabel}
         </a>
       </div>
     </div>
   </article>
+  </div>
 );

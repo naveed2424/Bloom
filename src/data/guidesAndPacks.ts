@@ -132,12 +132,66 @@ export interface GuideItem {
   sourceLabel: string;
   sourceUrl: string;
   image: string;
+  secondaryImage?: string;
+  secondaryImageAlt?: string;
+  secondaryImageCaption?: string;
   relatedTool: { key: RouteKey; label: string };
   sectionsEn: { heading: string; body: string }[];
   faqsEn: { q: string; a: string }[];
 }
 
 export const PARENT_GUIDES: GuideItem[] = [
+  {
+    id: 'guide-about-bloomkids',
+    slugFr: 'about-bloomkids-free-personalised-worksheets-for-kids',
+    slugEn: 'about-bloomkids-free-personalised-worksheets-for-kids',
+    category: 'About bloomkids.org',
+    titleEn: 'Welcome to bloomkids.org: Free Personalised Worksheets Made for Happy Early Learning',
+    excerptEn: 'Discover how bloomkids.org helps parents, teachers, and homeschoolers create colourful, private, print-ready worksheets in seconds—with Blue, Pink, and Unisex themes for ages 2–8.',
+    author: 'bloomkids.org Editorial Team',
+    publishedDate: '2027-01-02',
+    reviewedDate: '2027-01-02',
+    readTimeMin: 5,
+    sourceLabel: 'bloomkids.org — Privacy & Learning Promise',
+    sourceUrl: 'https://bloomkids.org/about',
+    image: ASSETS.blogTracingHome,
+    secondaryImage: ASSETS.blogPrintablesDesk,
+    secondaryImageAlt: 'Bright wooden family table set up with blue and pink printable worksheets, chunky crayons, and fresh daisies',
+    secondaryImageCaption: 'Print in vibrant Blue, Pink, or Unisex colour combinations—or switch to ink-saving Black & White anytime.',
+    relatedTool: { key: 'gen-name', label: 'Create a Free Worksheet' },
+    sectionsEn: [
+      {
+        heading: 'Why we built bloomkids.org',
+        body: 'bloomkids.org started with a simple goal: give parents, preschool teachers, and homeschooling families a fast, joyful, and trustworthy way to print personalised worksheets for children aged 2 to 8. With our tagline “Little Steps. Beautiful Learning.”, every tool focuses on turning short 5- to 10-minute moments at the kitchen table into proud smiles—with zero forced sign-ups and zero distracting clutter.',
+      },
+      {
+        heading: 'Every free learning tool in one colourful place',
+        body: 'Instead of searching dozens of websites for one clean sheet, bloomkids.org brings 10+ free printable generators together: Name Tracing, First & Last Name Practice, Alphabet Tracing (A–Z), Number Tracing (0–100), Shape Tracing, Colour Learning, Custom Word Tracing, Handwriting Sentence Practice, Visual Math, Mazes, Logic Puzzles, and a Personalized Name Book—plus a searchable library of 120 ready-to-print worksheets.',
+      },
+      {
+        heading: 'Blue for boys, Pink for girls, and Blue + Pink for everyone',
+        body: 'Kids feel more excited to pick up a pencil when a worksheet matches their favourite colours. On bloomkids.org you can switch the entire site and worksheet previews between Boys · Blue, Girls · Pink, or our cheerful Unisex Blue + Pink combo in a single tap. Every generator also supports US Letter and A4 paper sizes, along with a one-click ink-saving Black & White mode for everyday printing at home or school.',
+      },
+      {
+        heading: 'Designed for real privacy and busy classrooms',
+        body: 'Adults use the website; children enjoy the printed paper. When you type a child’s name, custom sight words, or sentences into any free generator, everything stays right inside your web browser to render the preview and PDF file—nothing is sent to ad networks or stored on external servers. Teachers can even switch on Class List Batch mode to export up to 60 individual student name pages inside one crisp PDF packet.',
+      },
+    ],
+    faqsEn: [
+      {
+        q: 'Is bloomkids.org completely free for families and teachers?',
+        a: 'Yes. Every interactive worksheet generator and all 120 printable library sheets download instantly for free with no account required. Optional curated PDF learning packs are offered separately for anyone who wants a bundled binder set.',
+      },
+      {
+        q: 'Can I choose between US Letter and A4 paper?',
+        a: 'Yes. Every generator offers both US Letter (8.5 × 11 in) for North America and A4 (210 × 297 mm) for the UK, Australia, and international printers.',
+      },
+      {
+        q: 'Are children’s names saved on a server?',
+        a: 'No. Names typed into our free tools stay strictly inside your own browser to build the live preview and PDF download.',
+      },
+    ],
+  },
   {
     id: 'guide-name-age',
     slugFr: 'what-age-learn-to-write-name',
